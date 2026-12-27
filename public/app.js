@@ -12,7 +12,7 @@ const fromIso=s=>{const[a,b,c]=s.split('-').map(Number);return toN(new Date(a,b-
 const f=x=>{x=Math.round(x*100)/100;return(x<0?'−':'')+Math.abs(x).toLocaleString('th-TH',{maximumFractionDigits:Number.isInteger(x)?0:2,minimumFractionDigits:Number.isInteger(x)?0:2})},f0=x=>f(Math.floor(x+1e-6));
 const num=s=>{const v=parseFloat(String(s).replace(/,/g,''));return isFinite(v)&&v>=0?v:0};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),$=i=>document.getElementById(i);
-const GO=['vary','need','res','inv','sav'],GH={vary:'ใช้จ่ายประจำวัน ยอดไม่คงที่',need:'ต้องจ่ายทุกเดือน',res:'กันไว้เผื่อต้องใช้',inv:'ให้เงินงอกเงย',sav:'เก็บไว้ตามเป้าหมาย'},G={need:'จำเป็น',vary:'แปรผัน',res:'สำรอง',inv:'ลงทุน',sav:'เงินออม'};
+const GO=['need','vary','res','inv','sav'],GH={vary:'ใช้จ่ายประจำวัน ยอดไม่คงที่',need:'ต้องจ่ายทุกเดือน',res:'กันไว้เผื่อต้องใช้',inv:'ให้เงินงอกเงย',sav:'เก็บไว้ตามเป้าหมาย'},G={need:'จำเป็น',vary:'แปรผัน',res:'สำรอง',inv:'ลงทุน',sav:'เงินออม'};
 const ic=(n,c)=>`<span class="ic" style="--c:${esc(c||'#a39c84')}"><i class="icon-${esc(n)}"></i></span>`;
 
 // ---------- ข้อมูลเริ่มต้นของผู้ใช้ใหม่: มีหมวดให้ แต่ไม่มียอดเงินใดๆ ----------
