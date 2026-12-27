@@ -56,9 +56,17 @@ with P() as pw:
     d.fill('[name=pw]','longpass99');d.click('form .btn');d.wait_for_selector('#main h1')
     ok('สองเครื่องข้อมูลตรงกัน',d.evaluate('JSON.stringify([...Sync.rows()].map(([k,v])=>k+canon(v)).sort())')==a.evaluate('JSON.stringify([...Sync.rows()].map(([k,v])=>k+canon(v)).sort())'))
     ok('ออฟไลน์ขึ้นระบบครั้งเดียว',d.evaluate("S.E.filter(e=>e.amt===80).length")==1)
-    go(d,'plan');d.wait_for_timeout(200);i=d.locator('input[data-c=go]').first;d.locator('input[data-c=go]:not([disabled])').first.fill('1800');d.keyboard.press('Tab');d.screenshot(path=O+'plan.png');synced(d)
+    go(d,'plan');d.click('[data-a=pv][data-v=y]');d.wait_for_timeout(200);i=d.locator('input[data-c=go]').first;d.locator('input[data-c=go]:not([disabled])').first.fill('1800');d.keyboard.press('Tab');d.screenshot(path=O+'plan.png');synced(d)
     a.evaluate('Sync.now()');a.wait_for_timeout(600);ok('แก้งบบนคอม ขึ้นบน iPhone',a.evaluate("P('go',mi(S.today))")==1800)
     go(d,'dash');d.wait_for_timeout(200);d.screenshot(path=O+'dash.png');go(d,'home');d.wait_for_timeout(200);d.screenshot(path=O+'deskhome.png')
+    # วางงบรายเดือน: คอมแล้วมือถือ
+    go(d,'plan');d.click('[data-a=pv][data-v=m]');m0=d.evaluate('mi(S.today)');g0=d.evaluate(f"P('go',{m0})");d.click('[aria-label="เดือนถัดไป"]');d.fill('#mp input[data-c=go]','2500');d.fill('#mp input[data-inc]','40000');d.keyboard.press('Tab');d.wait_for_timeout(200)
+    ok('แก้งบรายเดือน กระทบเดือนเดียว',d.evaluate(f"[P('go',{m0}),P('go',{m0}+1),P('go',{m0}+2)]")==[g0,2500,d.evaluate(f"P('go',{m0}+2)")] and d.evaluate(f"P('go',{m0}+2)")!=2500)
+    ok('ยังไม่ได้จัดสรรคิดถูก',d.inner_text('#mp-un')==d.evaluate(f"f(40000-sum(S.cats.filter(c=>act(c,{m0}+1)),c=>P(c.id,{m0}+1)))"));d.screenshot(path=O+'month.png');synced(d)
+    d.select_option('#pm',str(m0-1));ok('เดือนที่ผ่านมาแก้ไม่ได้',d.locator('#mp input:not([disabled])').count()==0)
+    a.evaluate('Sync.now()');a.wait_for_timeout(600);go(a,'budget');a.click('[data-a=bp][data-v="1"]');a.click('[aria-label="เดือนถัดไป"]');ok('มือถือเห็นงบเดือนหน้าที่แก้จากคอม',a.input_value('#mp input[data-c=go]')=='2,500');a.wait_for_timeout(200);a.screenshot(path=O+'month-phone.png')
+    a.click('#mp [data-a=cat][data-v=food]');a.fill('#c-p','7000');a.click('[data-a=csave]');a.wait_for_timeout(200);ok('แก้จากชื่อรายการ เริ่มที่เดือนที่เลือก',a.evaluate(f"[P('food',{m0}),P('food',{m0}+1),P('food',{m0}+2)]")==[6000,7000,6000] and a.input_value('#mp input[data-c=food]')=='7,000')
+    ok('รายเดือนไม่ล้นจอ',a.evaluate("[...document.querySelectorAll('#mp *')].every(e=>e.getBoundingClientRect().right<=innerWidth+1)"));a.click('[data-a=bp][data-v="0"]');synced(a);d.evaluate("U.pm=null;U.pv='y'")
     # ค่าประจำอัตโนมัติบน 2 เครื่องพร้อมกัน ต้องไม่ซ้ำ
     a.evaluate("S.rec.push({id:'zz',name:'เน็ต',amt:599,cat:'util',acct:'cash',day:1,every:1,auto:1,next:0,done:[]});save()");synced(a);a.evaluate('autos()&&save()');d.evaluate('Sync.now()');d.wait_for_timeout(700);synced(d);synced(a);a.evaluate('Sync.now()');a.wait_for_timeout(500)
     ok('รายการประจำไม่ซ้ำ',a.evaluate("S.E.filter(e=>e.rec==='zz').length")==1 and d.evaluate("S.E.filter(e=>e.rec==='zz').length")==1)
