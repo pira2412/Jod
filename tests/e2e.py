@@ -1,0 +1,105 @@
+# สมัคร จด งบ ออฟไลน์ 2 เครื่อง 2 คน กู้คืนไฟล์
+import json,sys,urllib.request
+from playwright.sync_api import sync_playwright as P
+U='http://localhost:8123';O='/tmp/shots/';fails=[]
+def ok(n,c):
+    print('OK  ' if c else 'FAIL',n);c or fails.append(n)
+def signup(c,mail,name):
+    p=c.new_page();p.errs=[]
+    p.on('pageerror',lambda e:p.errs.append(str(e)));p.on('console',lambda m:p.errs.append(m.text) if m.type=='error' and 'Failed to load' not in m.text and 'ERR_INTERNET' not in m.text else None)
+    p.goto(U);p.click('[data-m=up]');p.fill('[name=name]',name);p.fill('[name=email]',mail);p.fill('[name=pw]','longpass99');p.click('form .btn');p.wait_for_selector('#main h1');return p
+def key(p,s):
+    for ch in s:p.click(f'.keys button[data-v="{ch}"]')
+def until(p,x,t=8000):
+    for _ in range(t//100):
+        if p.evaluate(x):return
+        p.wait_for_timeout(100)
+    raise Exception('timeout '+x)
+def synced(p):until(p,'Sync.left()===0');p.wait_for_timeout(500)
+def go(p,x):p.evaluate(f"X.go('{x}')")
+def main(p):return p.inner_text('#main')
+with P() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
+    ph=dict(viewport={'width':402,'height':874},device_scale_factor=2,is_mobile=True,has_touch=True,locale='th-TH',timezone_id='Asia/Bangkok')
+    c1=b.new_context(**ph);a=c1.new_page();a.goto(U);a.wait_for_selector('form');a.screenshot(path=O+'login.png');a.close()
+    a=signup(c1,'tree@x.co','Tree');a.wait_for_timeout(400);a.screenshot(path=O+'home0.png')
+    ok('หน้าแรกว่าง ไม่มียอดติดลบ','ยังไม่ได้จดเงินที่ได้รับ' in main(a))
+    a.click('.hero button');key(a,'30000');a.click('[data-a=dc][data-v=i-sal]');a.click('.save');a.wait_for_timeout(200)
+    ok('รับเงินแล้วขึ้นยอดใช้ได้','ใช้ได้อีก' in main(a))
+    ok('เงินที่รับก่อนเริ่มใช้ไม่บวกซ้ำ',a.evaluate("bal(acc('cash'))")==0 and a.evaluate('calc().V')==30000)
+    # บัญชี + บัตร
+    a.evaluate("U.open=Date.now()+3e5");go(a,'acct');a.click('.btn[data-a=acc]');a.fill('#a-n','กสิกร');a.fill('#a-b','5000');a.select_option('#a-app','kplus');a.click('[data-a=asave]')
+    a.click('.btn[data-a=acc]');a.fill('#a-n','บัตร KTC');a.select_option('#a-k','card');a.fill('#a-b','0');a.click('[data-a=asave]');a.wait_for_timeout(200);a.screenshot(path=O+'acct.png')
+    # งบ
+    go(a,'budget');a.click('[data-a=cat][data-v=food]');a.fill('#c-p','6000');a.click('[data-a=csave]')
+    a.click('[data-a=bg][data-v=need]');a.click('[data-a=cat][data-v=rent]');a.fill('#c-p','12000');a.click('[data-a=csave]');a.click('[data-a=bg][data-v=vary]');a.wait_for_timeout(200);a.screenshot(path=O+'budget.png')
+    ok('งบแปรผัน = รับ - กันไว้',a.evaluate('calc().V')==18000)
+    ok('ตั้งงบครั้งแรกใช้ทุกเดือน',a.evaluate("P('food',mi(S.today)+1)")==6000)
+    # พูด/พิมพ์
+    go(a,'home');a.click('.say');a.fill('#say','กาแฟ 65 บัตร KTC');a.wait_for_timeout(100);a.screenshot(path=O+'say.png');a.click('#fields .btn');a.wait_for_timeout(200)
+    e=a.evaluate("S.E.at(-1)");ok('แยกประโยค',e['amt']==65 and e['cat']=='cafe' and a.evaluate(f"acc('{e['acct']}').name")=='บัตร KTC')
+    ok('บัตรค้าง 65',a.evaluate("bal(S.acc.find(x=>x.k==='card'))")==65)
+    a.evaluate("X.close();U.d=blank({t:'t',acct:S.acc.find(x=>x.name==='กสิกร').id,to:defC(),amt:65,s:'65'});sheet('entry',{mode:'key'})");V=a.evaluate('calc().left');a.click('.save')
+    ok('จ่ายบิลไม่นับซ้ำ',a.evaluate("bal(S.acc.find(x=>x.k==='card'))")==0 and a.evaluate('calc().left')==V)
+    a.evaluate("X.close()");go(a,'home');a.wait_for_timeout(5200);a.screenshot(path=O+'home.png',full_page=False)
+    # ใช้บ่อย + เลิกทำ
+    a.click('.favs button');a.click('.save');n=a.evaluate('S.E.length');a.click('#toast [data-a=undo]');ok('เลิกทำ',a.evaluate('S.E.length')==n-1);synced(a)
+    # ออฟไลน์ ปิดแอพ เปิดใหม่ แล้วกลับมาออนไลน์
+    a.evaluate('navigator.serviceWorker.ready');a.reload();a.wait_for_selector('.hero');c1.set_offline(True)
+    a.reload();a.wait_for_selector('.hero');ok('เปิดแอพได้ตอนไม่มีเน็ต','ออฟไลน์' in main(a))
+    a.click('.plus');key(a,'80');a.click('[data-a=dc][data-v=food]');a.click('.save');a.evaluate("X.close()");a.wait_for_timeout(900);go(a,'home')
+    ok('ขึ้นป้ายรอส่ง','รอส่ง' in main(a));a.screenshot(path=O+'offline.png')
+    a.reload();a.wait_for_selector('.hero');c1.set_offline(False);a.wait_for_timeout(300);synced(a);ok('ออนไลน์แล้วป้ายหาย','รอส่ง' not in main(a))
+    # เครื่องที่ 2 ของคนเดิม (คอม)
+    c2=b.new_context(viewport={'width':1360,'height':860},locale='th-TH',timezone_id='Asia/Bangkok');d=c2.new_page();d.errs=[];d.on('pageerror',lambda e:d.errs.append(str(e)))
+    d.goto(U);d.fill('[name=email]','tree@x.co');d.fill('[name=pw]','wrong');d.click('form .btn');d.wait_for_timeout(300);ok('รหัสผิดบอกเป็นไทย','ไม่ถูกต้อง' in d.inner_text('form'))
+    d.fill('[name=pw]','longpass99');d.click('form .btn');d.wait_for_selector('#main h1')
+    ok('สองเครื่องข้อมูลตรงกัน',d.evaluate('JSON.stringify([...Sync.rows()].map(([k,v])=>k+canon(v)).sort())')==a.evaluate('JSON.stringify([...Sync.rows()].map(([k,v])=>k+canon(v)).sort())'))
+    ok('ออฟไลน์ขึ้นระบบครั้งเดียว',d.evaluate("S.E.filter(e=>e.amt===80).length")==1)
+    go(d,'plan');d.wait_for_timeout(200);i=d.locator('input[data-c=go]').first;d.locator('input[data-c=go]:not([disabled])').first.fill('1800');d.keyboard.press('Tab');d.screenshot(path=O+'plan.png');synced(d)
+    a.evaluate('Sync.now()');a.wait_for_timeout(600);ok('แก้งบบนคอม ขึ้นบน iPhone',a.evaluate("P('go',mi(S.today))")==1800)
+    go(d,'dash');d.wait_for_timeout(200);d.screenshot(path=O+'dash.png');go(d,'home');d.wait_for_timeout(200);d.screenshot(path=O+'deskhome.png')
+    # ค่าประจำอัตโนมัติบน 2 เครื่องพร้อมกัน ต้องไม่ซ้ำ
+    a.evaluate("S.rec.push({id:'zz',name:'เน็ต',amt:599,cat:'util',acct:'cash',day:1,every:1,auto:1,next:0,done:[]});save()");synced(a);a.evaluate('autos()&&save()');d.evaluate('Sync.now()');d.wait_for_timeout(700);synced(d);synced(a);a.evaluate('Sync.now()');a.wait_for_timeout(500)
+    ok('รายการประจำไม่ซ้ำ',a.evaluate("S.E.filter(e=>e.rec==='zz').length")==1 and d.evaluate("S.E.filter(e=>e.rec==='zz').length")==1)
+    # คนที่ 2
+    c3=b.new_context(**ph);q=signup(c3,'pair@x.co','แพร');go(a,'set');a.click('[data-a=hcode]');a.wait_for_selector('#main b[style*=letter]');code=a.inner_text('#main b[style*=letter]')
+    a.screenshot(path=O+'set.png',full_page=True)
+    go(q,'set');q.fill('#hj','ZZZZZZZZ');q.click('[data-a=hjoin]');q.wait_for_timeout(700);ok('รหัสผิดบอกได้','รหัสไม่ถูกต้อง' in q.inner_text('#toast'))
+    q.fill('#hj',code.lower());q.click('[data-a=hjoin]');until(q,"S.hh?.partner==='Tree'")
+    ok('ไม่เห็นรายการส่วนตัวของอีกคน',q.evaluate("S.E.filter(e=>e.who==='b').length")==0)
+    a.evaluate('Sync.now()');a.wait_for_timeout(500);ok('เห็นชื่ออีกคน',a.evaluate('him()')=='แพร')
+    a.evaluate("X.new('voice')");a.fill('#say','น้ำยาซักผ้า 189 กองกลาง');a.click('#fields .btn');synced(a);q.evaluate('Sync.now()');q.wait_for_timeout(500)
+    ok('กองกลางตรงกันทั้งสองคน',q.evaluate("bal(acc('pot'))")==-189==a.evaluate("bal(acc('pot'))") and q.evaluate("S.E.filter(e=>e.who==='b').length")==1)
+    q.evaluate("U.p.dash.k='month';U.who='home'");go(q,'dash');q.wait_for_timeout(200);q.screenshot(path=O+'homedash.png')
+    q.evaluate("U.open=Date.now()+3e5;X.go('acct');X.acc('pot')");q.fill('#a-b','5000');q.click('[data-a=asave]');q.wait_for_timeout(800);a.evaluate('Sync.now()');a.wait_for_timeout(500);ok('ปรับกองกลางแล้วตรงกัน',a.evaluate("bal(acc('pot'))")==5000)
+    # XSS จากอีกคน
+    a.evaluate("X.close();add({t:'x',who:'me',n:S.today,name:'<img src=x onerror=window.pwn=1>',cat:'hse',amt:1,acct:'pot',home:1});save()");synced(a);q.evaluate('Sync.now()');q.wait_for_timeout(500);q.evaluate("X.close();U.who='home'");go(q,'dash');q.wait_for_timeout(300);ok('ชื่อรายการแปลกๆ ไม่รันโค้ด',q.evaluate('window.pwn')is None and '<img' in main(q))
+    # โทเคนหมดอายุ
+    urllib.request.urlopen(U+'/test/expire');a.evaluate("X.close();add({t:'x',who:'me',n:S.today,name:'หลังโทเคนหมด',cat:'food',amt:7,acct:'cash'});save()");synced(a);ok('ต่ออายุล็อกอินเอง',a.evaluate("!!JodApi.session"))
+    # สำรอง กู้คืน
+    B=a.evaluate("JSON.stringify({jod:1,rows:Object.fromEntries(Sync.rows())})");open('/tmp/bk.json','w').write(B);n=a.evaluate("S.E.filter(e=>e.who==='me').length")
+    a.evaluate("S.E=S.E.filter(e=>e.who!=='me');save()");synced(a);a.on('dialog',lambda x:x.accept());go(a,'set');a.set_input_files('#bkf','/tmp/bk.json');a.wait_for_timeout(500);synced(a);ok('กู้คืนจากไฟล์',a.evaluate("S.E.filter(e=>e.who==='me').length")==n)
+    d.evaluate('Sync.now()');d.wait_for_timeout(600);ok('เครื่องอื่นได้ข้อมูลที่กู้คืน',d.evaluate("S.E.filter(e=>e.who==='me').length")==n)
+    # ลิงก์ Siri
+    a.goto(U+'/?say=%E0%B8%82%E0%B9%89%E0%B8%B2%E0%B8%A7%2055%20%E0%B9%80%E0%B8%87%E0%B8%B4%E0%B8%99%E0%B8%AA%E0%B8%94');a.wait_for_selector('#say');ok('ลิงก์ Siri เติมให้ รอกดบันทึก',a.input_value('#say')=='ข้าว 55 เงินสด' and a.evaluate('U.d.amt')==55 and a.evaluate("U.d.acct")=='cash' and '?' not in a.url)
+    a.evaluate('X.close()')
+    # ยืนยันตัวด้วยรหัสผ่านเมื่อไม่มี Face ID
+    go(a,'acct');a.click('[data-a=face]');a.wait_for_selector('#pw');a.fill('#pw [type=password]','longpass99');a.click('#pw .btn');a.wait_for_timeout(400);ok('ยืนยันแล้วเห็นยอด','กสิกร' in main(a))
+    # เลิกเชื่อม
+    q.on('dialog',lambda x:x.accept());go(q,'set');q.click('[data-a=hleave]');q.wait_for_timeout(1200);ok('เลิกเชื่อมแล้วไม่เห็นของอีกคน',q.evaluate("S.E.filter(e=>e.who==='b').length+(acc('pot')?1:0)")==0)
+    go(q,'list')
+    # ทุกหน้าไม่ล้นจอ
+    for p,n in((a,'มือถือ'),(d,'คอม')):
+        for v in('home','list','budget','acct','dash','set','plan'):
+            if n=='มือถือ' and v=='plan':continue
+            go(p,v);w=p.evaluate("[...document.querySelectorAll('#main>*')].some(e=>e.getBoundingClientRect().right>innerWidth+1&&!e.classList.contains('pills'))")
+            if w:ok(f'{n} {v} ไม่ล้น',False)
+    go(a,'list');a.wait_for_timeout(200);a.screenshot(path=O+'list.png');a.click('.plus');a.wait_for_timeout(200);a.screenshot(path=O+'entry.png')
+    # ปลายเดือน: เปลี่ยนวันที่ไปต้นเดือนถัดไป แล้วเสนอย้ายเงินเหลือ
+    d.clock.install();d.clock.set_fixed_time('2027-01-01T09:00:00+07:00');d.evaluate('tick()');go(d,'home');d.wait_for_timeout(200)
+    ok('ข้ามเดือนแล้วเสนอย้ายเงินเหลือ','จะ' in main(d) or 'ย้ายไปเงินฉุกเฉิน' in main(d));L=d.evaluate('Math.floor(calc(last(0)).left)');d.click('[data-a=sweep][data-v=efund]');ok('ย้ายแล้วเงินเหลือเป็น 0',L>0 and abs(d.evaluate('calc(last(0)).left'))<1)
+    # ออกจากระบบ
+    a.evaluate('X.close();X.out()');a.wait_for_selector('form');ok('ออกแล้วไม่เหลือข้อมูลในเครื่อง',a.evaluate("Object.keys(localStorage).filter(k=>/^jod-[0-9a-f]{8}-|auth/.test(k)).length")==0)
+    for p,n in((a,'a'),(d,'d'),(q,'q')):ok('ไม่มี error '+n+' '+str(p.errs[:3]),not p.errs)
+print('FAILS',fails);sys.exit(bool(fails))
