@@ -69,6 +69,10 @@ with P() as pw:
     y=d.evaluate(f"yrR({m0}+1)");d.click('[data-a=apy][data-v=go]');ok('ใช้ทั้งปี ไม่เลยปี',d.evaluate(f"[...S.plan.go.keys()].every(i=>i>={y[0]}&&i<={y[1]}?S.plan.go[i]===2500:S.plan.go[i]===JSON.parse({json.dumps(B)})[0].go[i])"));d.click('#toast [data-a=undo]')
     d.click('[data-a=apy][data-v="ip:i-sal"]');ok('รายรับใช้ทั้งปี',d.evaluate(f"ipG('i-sal',{y[1]})")==40000);d.click('#toast [data-a=undo]')
     ok('เดือนธันวา ปุ่มหมายถึงปีหน้า',d.evaluate("(()=>{const t=S.today;S.today=first(0)+26;const r=yrR(0);S.today=t;return r})()")==[1,12,2027])
+    # ลบจากหน้ารายเดือน
+    d.click('[aria-label="ลบ ช้อปปิ้ง"]');ok('ลบรายการจากรายเดือน',d.locator('#mp input[data-c=shop]').count()==0 and d.evaluate(f"act(cat('shop'),{m0})&&!act(cat('shop'),{m0}+1)"));d.click('#toast [data-a=undo]');ok('เลิกทำการลบ',d.locator('#mp input[data-c=shop]').count()==1)
+    d.select_option('#pm',str(m0));d.click('[aria-label="ลบ ช้อปปิ้ง"]');d.click('[data-a=pv][data-v=y]');ok('ลบแล้วไม่ค้างในตารางทั้งปี',d.locator('#cy-shop').count()==0);d.click('#toast [data-a=undo]');d.click('[data-a=pv][data-v=m]');d.select_option('#pm',str(m0+1))
+    d.click('[data-a=ipdel][data-v=i-sal]');ok('ลบแหล่งรายรับ',d.locator('#mp input[data-ip]').count()==0);d.click('#toast [data-a=undo]')
     # รายรับหลายแหล่ง แต่ละแหล่งโดนหัก
     d.click('#mp [data-a=ip][data-v=i-sal]');d.fill('#i-sso','750');d.fill('#i-pvd','2000');d.fill('#i-tax','1000');d.wait_for_timeout(100);ok('บอกยอดเหลือรับ','36,250' in d.inner_text('#i-t'));d.wait_for_timeout(150);d.screenshot(path=O+'src-sheet.png');d.click('[data-a=ipsave]')
     d.click('#mp [data-a=ip][data-v=""]');d.select_option('#i-c','i-free');d.fill('#c-p','10000');d.click('[data-a=ip3]');ok('คิด 3% ให้',d.input_value('#i-tax')=='300');d.click('[data-a=sc][data-v="1"]');d.click('[data-a=ipsave]')
