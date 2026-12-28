@@ -43,6 +43,15 @@ with P() as pw:
     e=a.evaluate("S.E.at(-1)");ok('แยกประโยค',e['amt']==65 and e['cat']=='cafe' and a.evaluate(f"acc('{e['acct']}').name")=='บัตร KTC')
     ok('บัตรค้าง 65',a.evaluate("bal(S.acc.find(x=>x.k==='card'))")==65)
     a.evaluate("U.open=Date.now()+3e5");go(a,'acct');ok('ใช้บัตรแล้ววงเงินลด',a.locator('.kp b').all_inner_texts()==['50,000','65','49,935'])
+    # ทรัพย์สินและหนี้สิน
+    a.click('[data-a=go][data-v=worth]');W="(()=>{const w=NW();return[w.A,w.D,w.N]})()";w0=a.evaluate(W);ok('หนี้บัตรเข้าหน้าหนี้สิน',w0[1]==65)
+    a.click('[data-a=ast][data-v=""]');a.fill('#w-n','ทองแท่ง');a.fill('#w-v','50,000');a.fill('#w-c','40000');a.click('[data-a=astsave]');ok('เพิ่มการลงทุน เห็นกำไร','กำไร 10,000 (25%)' in a.inner_text('#main'))
+    a.click('[data-a=debt][data-v=""]');a.wait_for_timeout(150);a.fill('#w-n','iPhone');a.fill('#w-p','1500');a.fill('#w-l','7');a.fill('#w-t','10');a.select_option('#w-a',label='บัตร KTC');a.screenshot(path=O+'debt-sheet.png');a.click('[data-a=debtsave]');a.click('[data-a=debt][data-v=""]');a.fill('#w-n','รถ');a.click('[data-a=dk][data-v=loan]');ok('สลับประเภทแล้วชื่อยังอยู่',a.input_value('#w-n')=='รถ');a.fill('#w-v','200000');a.fill('#w-p','8000');a.click('[data-a=debtsave]')
+    ok('สุทธิถูก',a.evaluate(W)==[w0[0]+50000,65+10500+200000,w0[0]+50000-210565]);a.wait_for_timeout(200);a.evaluate("document.querySelector('#toast').innerHTML=''");a.screenshot(path=O+'worth-phone.png');a.evaluate("document.querySelector('#main .grid section:nth-child(2)').scrollIntoView()");a.screenshot(path=O+'worth-phone2.png')
+    ok('เดือนถัดไปงวดลดเอง',a.evaluate("(()=>{const t=S.today;S.today=first(mi(t)+2);const x=[instL(S.debt[0]),owe(S.debt[0]),owe(S.debt[1])];S.today=first(mi(t)+9);x.push(instL(S.debt[0]));S.today=t;return x})()")==[5,7500,200000,0])
+    ok('ไม่ล้นจอ หน้าทรัพย์สิน',a.evaluate("[...document.querySelectorAll('#main *')].every(e=>e.getBoundingClientRect().right<=innerWidth+1)"))
+    a.click('[data-a=go][data-v=acct]:not(#tabs *)');ok('ผ่อนกันวงเงินบัตร',a.locator('.kp b').all_inner_texts()==['50,000','10,565','39,435']);synced(a)
+    d2=a.evaluate("canon([S.ast,S.debt,S.nw])");a.evaluate("U.open=0");go(a,'worth');ok('ต้องยืนยันก่อนดูยอด',a.locator('.lock').count()==1 and '50,000' not in a.inner_text('#main'));a.evaluate("U.open=Date.now()+3e5")
     a.evaluate("X.close();U.d=blank({t:'t',acct:S.acc.find(x=>x.name==='กสิกร').id,to:defC(),amt:65,s:'65'});sheet('entry',{mode:'key'})");V=a.evaluate('calc().left');a.click('.save')
     ok('จ่ายบิลไม่นับซ้ำ',a.evaluate("bal(S.acc.find(x=>x.k==='card'))")==0 and a.evaluate('calc().left')==V)
     a.evaluate("X.close()");go(a,'home');a.wait_for_timeout(5200);a.screenshot(path=O+'home.png',full_page=False)
@@ -63,6 +72,10 @@ with P() as pw:
     go(d,'plan');d.click('[data-a=pv][data-v=y]');d.wait_for_timeout(200);i=d.locator('input[data-c=go]').first;d.locator('input[data-c=go]:not([disabled])').first.fill('1800');d.keyboard.press('Tab');d.screenshot(path=O+'plan.png');synced(d)
     a.evaluate('Sync.now()');a.wait_for_timeout(600);ok('แก้งบบนคอม ขึ้นบน iPhone',a.evaluate("P('go',mi(S.today))")==1800)
     go(d,'dash');d.wait_for_timeout(200);d.screenshot(path=O+'dash.png');go(d,'home');d.wait_for_timeout(200);d.screenshot(path=O+'deskhome.png')
+    RW="canon([...Sync.rows()].filter(([k])=>/^(ast|debt|nw)/.test(k)).sort())"
+    d.evaluate("U.open=Date.now()+3e5;Sync.now()");d.wait_for_timeout(800);go(d,'worth');ok('คอมได้ทรัพย์สินหนี้สินครบ',d.evaluate(RW)==a.evaluate(RW) and d.evaluate('S.ast.length+S.debt.length')==3 and d.evaluate(W)==a.evaluate(W));d.wait_for_timeout(200);d.screenshot(path=O+'worth.png')
+    for i,k in(('ast','ast'),('debt','debt'),('debt','debt')):d.click(f'#main .row[data-a={i}]');d.click(f'[data-a=wdel]')
+    ok('ลบครบ',d.evaluate('S.ast.length+S.debt.length')==0);synced(d);a.evaluate('Sync.now()');a.wait_for_timeout(600);ok('ลบแล้วหายทั้งสองเครื่อง',a.evaluate('S.ast.length+S.debt.length')==0)
     # วางงบรายเดือน: คอมแล้วมือถือ
     go(d,'plan');d.click('[data-a=pv][data-v=m]');m0=d.evaluate('mi(S.today)');g0=d.evaluate(f"P('go',{m0})");d.click('[aria-label="เดือนถัดไป"]');d.fill('#mp input[data-c=go]','2500');d.fill('#mp input[data-ip=i-sal]','40000');d.keyboard.press('Tab');d.wait_for_timeout(200)
     ok('แก้งบรายเดือน กระทบเดือนเดียว',d.evaluate(f"[P('go',{m0}),P('go',{m0}+1),P('go',{m0}+2)]")==[g0,2500,d.evaluate(f"P('go',{m0}+2)")] and d.evaluate(f"P('go',{m0}+2)")!=2500)
