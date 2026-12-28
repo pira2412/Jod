@@ -71,7 +71,7 @@ with P() as pw:
     ok('ออฟไลน์ขึ้นระบบครั้งเดียว',d.evaluate("S.E.filter(e=>e.amt===80).length")==1)
     go(d,'plan');d.click('[data-a=pv][data-v=y]');d.wait_for_timeout(200);i=d.locator('input[data-c=go]').first;d.locator('input[data-c=go]:not([disabled])').first.fill('1800');d.keyboard.press('Tab');d.screenshot(path=O+'plan.png');synced(d)
     a.evaluate('Sync.now()');a.wait_for_timeout(600);ok('แก้งบบนคอม ขึ้นบน iPhone',a.evaluate("P('go',mi(S.today))")==1800)
-    go(d,'dash');d.wait_for_timeout(200);d.screenshot(path=O+'dash.png');go(d,'home');d.wait_for_timeout(200);d.screenshot(path=O+'deskhome.png')
+    go(d,'home');ok('รวมหน้าแรกกับ Dashboard',d.locator('#side [data-v=dash]').count()==0 and all(x in d.inner_text('#main') for x in('ภาพรวม','งบเทียบใช้จริง','ใช้มากสุด')) and d.locator('.per').count()==1);d.click('[data-a=shift][data-v="-1"]');ok('ย้อนเดือนในภาพรวมได้',d.evaluate("U.p.home.k+U.p.home.o")=='month-1');d.click('[data-a=per][data-v=year]');ok('ดูทั้งปีได้',d.evaluate("U.p.home.k")=='year');d.click('[data-a=per][data-v=month]');go(d,'home');d.wait_for_timeout(200);d.screenshot(path=O+'deskhome.png')
     RW="canon([...Sync.rows()].filter(([k])=>/^(ast|debt|nw)/.test(k)).sort())"
     d.evaluate("U.open=Date.now()+3e5;Sync.now()");d.wait_for_timeout(800);go(d,'worth');ok('คอมได้ทรัพย์สินหนี้สินครบ',d.evaluate(RW)==a.evaluate(RW) and d.evaluate('S.ast.length+S.debt.length')==3 and d.evaluate(W)==a.evaluate(W));d.wait_for_timeout(200);d.screenshot(path=O+'worth.png')
     for i,k in(('ast','ast'),('debt','debt'),('debt','debt')):d.click(f'#main .row[data-a={i}]');d.click(f'[data-a=wdel]')
@@ -121,7 +121,7 @@ with P() as pw:
     a.evaluate('Sync.now()');a.wait_for_timeout(500);ok('เห็นชื่ออีกคน',a.evaluate('him()')=='แพร')
     a.evaluate("X.new('voice')");a.fill('#say','น้ำยาซักผ้า 189 กองกลาง');a.click('#fields .btn');synced(a);q.evaluate('Sync.now()');q.wait_for_timeout(500)
     ok('กองกลางตรงกันทั้งสองคน',q.evaluate("bal(acc('pot'))")==-189==a.evaluate("bal(acc('pot'))") and q.evaluate("S.E.filter(e=>e.who==='b').length")==1)
-    q.evaluate("U.p.dash.k='month';U.who='home'");go(q,'dash');q.wait_for_timeout(200);q.screenshot(path=O+'homedash.png')
+    q.evaluate("U.p.home.k='month';U.who='home'");go(q,'dash');q.wait_for_timeout(200);q.screenshot(path=O+'homedash.png')
     q.evaluate("U.open=Date.now()+3e5;X.go('acct');X.acc('pot')");q.fill('#a-b','5000');q.click('[data-a=asave]');q.wait_for_timeout(800);a.evaluate('Sync.now()');a.wait_for_timeout(500);ok('ปรับกองกลางแล้วตรงกัน',a.evaluate("bal(acc('pot'))")==5000)
     # XSS จากอีกคน
     a.evaluate("X.close();add({t:'x',who:'me',n:S.today,name:'<img src=x onerror=window.pwn=1>',cat:'hse',amt:1,acct:'pot',home:1});save()");synced(a);q.evaluate('Sync.now()');q.wait_for_timeout(500);q.evaluate("X.close();U.who='home'");go(q,'dash');q.wait_for_timeout(300);ok('ชื่อรายการแปลกๆ ไม่รันโค้ด',q.evaluate('window.pwn')is None and '<img' in main(q))
@@ -141,7 +141,7 @@ with P() as pw:
     go(q,'list')
     # ทุกหน้าไม่ล้นจอ
     for p,n in((a,'มือถือ'),(d,'คอม')):
-        for v in('home','list','budget','acct','dash','set','plan'):
+        for v in('home','list','budget','acct','worth','set','plan'):
             if n=='มือถือ' and v=='plan':continue
             go(p,v);w=p.evaluate("[...document.querySelectorAll('#main>*')].some(e=>e.getBoundingClientRect().right>innerWidth+1&&!e.classList.contains('pills'))")
             if w:ok(f'{n} {v} ไม่ล้น',False)
