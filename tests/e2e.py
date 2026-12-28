@@ -87,6 +87,13 @@ with P() as pw:
     ok('เลิกทำปุ่มใช้กับเดือนหน้า',d.evaluate(J)==B)
     y=d.evaluate(f"yrR({m0}+1)");d.click('[data-a=apy][data-v=go]');ok('ใช้ทั้งปี ไม่เลยปี',d.evaluate(f"[...S.plan.go.keys()].every(i=>i>={y[0]}&&i<={y[1]}?S.plan.go[i]===2500:S.plan.go[i]===JSON.parse({json.dumps(B)})[0].go[i])"));d.click('#toast [data-a=undo]')
     d.click('[data-a=apy][data-v="ip:i-sal"]');ok('รายรับใช้ทั้งปี',d.evaluate(f"ipG('i-sal',{y[1]})")==40000);d.click('#toast [data-a=undo]')
+    # ปุ่มใช้ทั้งปีของทั้งประเภท: เดือนหลังจากเดือนที่จัด
+    d.fill('#mp input[data-c=food]','3000');d.keyboard.press('Tab');B=d.evaluate(J);r=d.evaluate(f"grR({m0}+1)");d.click('#mp [data-a=apg][data-v=vary]')
+    ok('ใช้ทั้งปีทั้งประเภท',d.evaluate(f"['go','food'].every(c=>S.plan[c].slice({r[0]},{r[1]}+1).every(x=>x===P(c,{m0}+1)))") and d.evaluate(f"['go','food'].every(c=>S.plan[c][{m0}]===JSON.parse({json.dumps(B)})[0][c][{m0}])") and r[0]==m0+2);d.click('#toast [data-a=undo]');ok('เลิกทำใช้ทั้งประเภท',d.evaluate(J)==B)
+    d.click('#mp [data-a=apg][data-v=inc]');ok('รายรับทั้งประเภทใช้ทั้งปี',d.evaluate(f"ipG('i-sal',{r[1]})")==40000);d.click('#toast [data-a=undo]')
+    d.fill('#mp input[data-c=food]','0');d.keyboard.press('Tab');d.evaluate(f"S.plan.food[{m0}+3]=777");d.click('#mp [data-a=apg][data-v=vary]');ok('รายการยอดศูนย์ไม่ล้างเดือนหลัง',d.evaluate(f"P('food',{m0}+3)")==777);d.click('#toast [data-a=undo]')
+    d.click('#mp [data-a=cat][data-v=go]');d.click('.box .icd summary');d.click('.box .icg [data-v=car]');d.click('[data-a=csave]');ok('เปลี่ยนไอคอนจากหน้ารายการ',d.evaluate("cat('go').ico")=='car')
+    go(d,'set');d.click('#main [data-a=icos][data-v="i-sal"]');d.click('.box .icg [data-v=wallet]');ok('เปลี่ยนไอคอนรายรับจากตั้งค่า',d.evaluate("cat('i-sal').ico")=='wallet');synced(d);a.evaluate('Sync.now()');a.wait_for_timeout(600);ok('ไอคอนขึ้นอีกเครื่อง',a.evaluate("[cat('go').ico,cat('i-sal').ico]")==['car','wallet']);go(d,'plan');d.click('[data-a=pv][data-v=m]');d.select_option('#pm',str(m0+1))
     ok('เดือนธันวา ปุ่มหมายถึงปีหน้า',d.evaluate("(()=>{const t=S.today;S.today=first(0)+26;const r=yrR(0);S.today=t;return r})()")==[1,12,2027])
     # รายรับหลายแหล่ง แต่ละแหล่งโดนหัก
     d.click('#mp [data-a=ip][data-v=i-sal]');d.fill('#i-sso','750');d.fill('#i-pvd','2000');d.fill('#i-tax','1000');d.wait_for_timeout(100);ok('บอกยอดเหลือรับ','36,250' in d.inner_text('#i-t'));d.wait_for_timeout(150);d.screenshot(path=O+'src-sheet.png');d.click('[data-a=ipsave]')
