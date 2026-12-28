@@ -23,7 +23,7 @@ with P() as pw:
     ph=dict(viewport={'width':402,'height':874},device_scale_factor=2,is_mobile=True,has_touch=True,locale='th-TH',timezone_id='Asia/Bangkok')
     c1=b.new_context(**ph);a=c1.new_page();a.goto(U);a.wait_for_selector('form');a.screenshot(path=O+'login.png');a.close()
     a=signup(c1,'tree@x.co','Tree');a.wait_for_timeout(400);a.screenshot(path=O+'home0.png')
-    ok('หน้าแรกว่าง ไม่มียอดติดลบ','ยังไม่ได้จดเงินที่ได้รับ' in main(a))
+    ok('หน้าแรกว่าง ไม่มียอดติดลบ','ยังไม่มีรายรับของเดือน' in main(a))
     a.click('.hero button');key(a,'30000');a.click('[data-a=dc][data-v=i-sal]');a.click('.save');a.wait_for_timeout(200)
     ok('รับเงินแล้วขึ้นยอดใช้ได้','ใช้ได้อีก' in main(a))
     ok('เงินที่รับก่อนเริ่มใช้ไม่บวกซ้ำ',a.evaluate("bal(acc('cash'))")==0 and a.evaluate('calc().V')==30000)
@@ -103,6 +103,11 @@ with P() as pw:
     a.evaluate('Sync.now()');a.wait_for_timeout(600);go(a,'budget');a.click('[data-a=bp][data-v="1"]');a.click('[aria-label="เดือนถัดไป"]');ok('มือถือเห็นงบเดือนหน้าที่แก้จากคอม',a.input_value('#mp input[data-c=go]')=='2,500');ok('มือถือได้แหล่งรายรับและยอดหัก',a.inner_text('#mp-inc')=='47,950' and a.evaluate(f"ipD('i-sal',{m0}+1)")==3750);a.wait_for_timeout(200);a.screenshot(path=O+'month-phone.png')
     a.click('#mp [data-a=cat][data-v=food]');a.fill('#c-p','7000');a.click('[data-a=csave]');a.wait_for_timeout(200);ok('แก้จากชื่อรายการ เริ่มที่เดือนที่เลือก',a.evaluate(f"[P('food',{m0}),P('food',{m0}+1),P('food',{m0}+2)]")==[6000,7000,6000] and a.input_value('#mp input[data-c=food]')=='7,000')
     ok('รายเดือนไม่ล้นจอ',a.evaluate("[...document.querySelectorAll('#mp *')].every(e=>e.getBoundingClientRect().right<=innerWidth+1)"));a.click('[data-a=bp][data-v="0"]');synced(a);d.evaluate("U.pm=null;U.pv='y'")
+    # คิดจากรายได้ของเดือน ไม่ใช่เงินในบัญชี + สรุปผลสิ้นเดือน
+    T="(fn)=>{const k=JSON.stringify(S),t=S.today;try{return eval('('+fn+')')()}finally{S=JSON.parse(k);S.today=t}}"
+    x=a.evaluate(T,"()=>{const m=mi(S.today);S.E=[];S.inc=S.inc.map(()=>0);S.ip={};for(const k in S.plan)S.plan[k]=S.plan[k].map(()=>0);const o=ipO('i-sal');o.v[m]=20000;o.sso[m]=750;const q=ipO('i-free');q.v[m]=5000;const c=(n,p)=>S.plan[n][m]=p;c('util',3000);c('food',4000);c('efund',2000);const a0=calc().V;acc('sav').base=999999;const a1=calc().V;add({t:'i',who:'me',n:S.today,m,name:'s',cat:'i-sal',amt:19000,acct:'cash'});const a2=incB(m),a3=calc().V;add({t:'x',who:'me',n:S.today,name:'f',cat:'food',amt:5200,acct:'cash'});add({t:'x',who:'me',n:S.today,name:'u',cat:'util',amt:2500,acct:'cash'});const z=sumM(m);S.today=first(m+1);const y=sumM(m);return[a0,a1,a2,a3,z.B,z.use,z.over.map(v=>v.c.id),z.left,y.I]}")
+    ok('คิดจากรายได้เดือนนั้น ไม่ใช้ยอดบัญชี',x[:2]==[19250,19250]);ok('รับจริงแทนที่คาดเฉพาะแหล่งนั้น',x[2:4]==[24000,19000]);ok('สรุปเทียบงบถูก',x[4:8]==[7000,7700,['food'],24000-2000-7700]);ok('เดือนที่ผ่านแล้วใช้รายรับจริง',x[8]==19000)
+    go(a,'home');ok('มีสรุปผลเดือนในภาพรวม','สรุปผล' in main(a) and ('อยู่ในงบ' in main(a) or 'เกินงบ' in main(a)));a.evaluate("document.querySelector('.msum').scrollIntoView()");a.wait_for_timeout(200);a.screenshot(path=O+'msum.png');a.evaluate("document.querySelector('#main').scrollTop=0")
     # ค่าประจำอัตโนมัติบน 2 เครื่องพร้อมกัน ต้องไม่ซ้ำ
     a.evaluate("S.rec.push({id:'zz',name:'เน็ต',amt:599,cat:'util',acct:'cash',day:1,every:1,auto:1,next:0,done:[]});save()");synced(a);a.evaluate('autos()&&save()');d.evaluate('Sync.now()');d.wait_for_timeout(700);synced(d);synced(a);a.evaluate('Sync.now()');a.wait_for_timeout(500)
     ok('รายการประจำไม่ซ้ำ',a.evaluate("S.E.filter(e=>e.rec==='zz').length")==1 and d.evaluate("S.E.filter(e=>e.rec==='zz').length")==1)
@@ -148,6 +153,7 @@ with P() as pw:
     go(a,'list');a.wait_for_timeout(200);a.screenshot(path=O+'list.png');a.click('.plus');a.wait_for_timeout(200);a.screenshot(path=O+'entry.png')
     # ปลายเดือน: เปลี่ยนวันที่ไปต้นเดือนถัดไป แล้วเสนอย้ายเงินเหลือ
     d.clock.install();d.clock.set_fixed_time('2027-01-01T09:00:00+07:00');d.evaluate('tick()');go(d,'home');d.wait_for_timeout(200)
+    ok('ขึ้นเดือนใหม่เห็นสรุปเดือนก่อน',d.locator('[data-a=sumok]').count()==1);d.click('[data-a=sumok]');ok('รับทราบแล้วหาย',d.locator('[data-a=sumok]').count()==0)
     ok('ข้ามเดือนแล้วเสนอย้ายเงินเหลือ','จะ' in main(d) or 'ย้ายไปเงินฉุกเฉิน' in main(d));L=d.evaluate('Math.floor(calc(last(0)).left)');d.click('[data-a=sweep][data-v=efund]');ok('ย้ายแล้วเงินเหลือเป็น 0',L>0 and abs(d.evaluate('calc(last(0)).left'))<1)
     # ออกจากระบบ
     a.evaluate('X.close();X.out()');a.wait_for_selector('form');ok('ออกแล้วไม่เหลือข้อมูลในเครื่อง',a.evaluate("Object.keys(localStorage).filter(k=>/^jod-[0-9a-f]{8}-|auth/.test(k)).length")==0)
