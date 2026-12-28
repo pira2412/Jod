@@ -36,7 +36,7 @@ with P() as pw:
     # งบ
     go(a,'budget');a.click('[data-a=cat][data-v=food]');a.fill('#c-p','6000');a.click('[data-a=csave]')
     a.click('[data-a=bg][data-v=need]');a.click('[data-a=cat][data-v=rent]');a.fill('#c-p','12000');a.click('[data-a=csave]');a.click('[data-a=bg][data-v=vary]');a.wait_for_timeout(200);a.screenshot(path=O+'budget.png')
-    ok('งบแปรผัน = รับ - กันไว้',a.evaluate('calc().V')==18000)
+    ok('เหลือให้ใช้ = รับ - กันไว้',a.evaluate('calc().Vi')==18000)
     ok('ตั้งงบครั้งแรกใช้ทุกเดือน',a.evaluate("P('food',mi(S.today)+1)")==6000)
     # พูด/พิมพ์
     go(a,'home');a.click('.say');a.fill('#say','กาแฟ 65 บัตร KTC');a.wait_for_timeout(100);a.screenshot(path=O+'say.png');a.click('#fields .btn');a.wait_for_timeout(200)
@@ -105,8 +105,10 @@ with P() as pw:
     ok('รายเดือนไม่ล้นจอ',a.evaluate("[...document.querySelectorAll('#mp *')].every(e=>e.getBoundingClientRect().right<=innerWidth+1)"));a.click('[data-a=bp][data-v="0"]');synced(a);d.evaluate("U.pm=null;U.pv='y'")
     # คิดจากรายได้ของเดือน ไม่ใช่เงินในบัญชี + สรุปผลสิ้นเดือน
     T="(fn)=>{const k=JSON.stringify(S),t=S.today;try{return eval('('+fn+')')()}finally{S=JSON.parse(k);S.today=t}}"
-    x=a.evaluate(T,"()=>{const m=mi(S.today);S.E=[];S.inc=S.inc.map(()=>0);S.ip={};for(const k in S.plan)S.plan[k]=S.plan[k].map(()=>0);const o=ipO('i-sal');o.v[m]=20000;o.sso[m]=750;const q=ipO('i-free');q.v[m]=5000;const c=(n,p)=>S.plan[n][m]=p;c('util',3000);c('food',4000);c('efund',2000);const a0=calc().V;acc('sav').base=999999;const a1=calc().V;add({t:'i',who:'me',n:S.today,m,name:'s',cat:'i-sal',amt:19000,acct:'cash'});const a2=incB(m),a3=calc().V;add({t:'x',who:'me',n:S.today,name:'f',cat:'food',amt:5200,acct:'cash'});add({t:'x',who:'me',n:S.today,name:'u',cat:'util',amt:2500,acct:'cash'});const z=sumM(m);S.today=first(m+1);const y=sumM(m);return[a0,a1,a2,a3,z.B,z.use,z.over.map(v=>v.c.id),z.left,y.I]}")
+    x=a.evaluate(T,"()=>{const m=mi(S.today);S.E=[];S.inc=S.inc.map(()=>0);S.ip={};for(const k in S.plan)S.plan[k]=S.plan[k].map(()=>0);const o=ipO('i-sal');o.v[m]=20000;o.sso[m]=750;const q=ipO('i-free');q.v[m]=5000;const c=(n,p)=>S.plan[n][m]=p;c('util',3000);c('food',4000);c('efund',2000);const a0=calc().Vi;acc('sav').base=999999;const a1=calc().Vi;add({t:'i',who:'me',n:S.today,m,name:'s',cat:'i-sal',amt:19000,acct:'cash'});const a2=incB(m),a3=calc().Vi;add({t:'x',who:'me',n:S.today,name:'f',cat:'food',amt:5200,acct:'cash'});add({t:'x',who:'me',n:S.today,name:'u',cat:'util',amt:2500,acct:'cash'});const z=sumM(m);S.today=first(m+1);const y=sumM(m);return[a0,a1,a2,a3,z.B,z.use,z.over.map(v=>v.c.id),z.left,y.I]}")
     ok('คิดจากรายได้เดือนนั้น ไม่ใช้ยอดบัญชี',x[:2]==[19250,19250]);ok('รับจริงแทนที่คาดเฉพาะแหล่งนั้น',x[2:4]==[24000,19000]);ok('สรุปเทียบงบถูก',x[4:8]==[7000,7700,['food'],24000-2000-7700]);ok('เดือนที่ผ่านแล้วใช้รายรับจริง',x[8]==19000)
+    y=a.evaluate(T,"()=>{const m=mi(S.today);S.E=[];S.inc=S.inc.map(()=>0);S.ip={};for(const k in S.plan)S.plan[k]=S.plan[k].map(()=>0);ipO('i-sal').v[m]=20000;const c=(n,p,i=m)=>S.plan[n][i]=p,x=(cat,amt,o)=>add({t:'x',who:'me',n:S.today,name:cat,cat,amt,acct:'cash',...o}),o=[];o.push(calc().V);c('food',3000);o.push(calc().V,calc().inc);ipO('i-sal').v[m]=1000;o.push(calc().V);ipO('i-sal').v[m]=20000;c('fix',500);x('fix',2500);o.push(sumM(m).ov,over(S.E.at(-1)));x('food',1000);x('shop',700,{un:1,src:{res:700,var:0,ef:0,inv:0}});o.push(sumM(m).ov);x('shop',800,{un:1,src:{res:0,var:0,ef:300,inv:500}});o.push(sumM(m).ov);x('food',2400);o.push(sumM(m).ov);return o}")
+    ok('ใช้ได้ไม่เกินงบแปรผัน และไม่เกินรายได้',y[:4]==[20000,3000,20000,1000]);ok('ใช้เงินสำรองไม่นับเกินงบ',y[4:7]==[0,False,0]);ok('ใช้เงินออมหรือลงทุนนับเกินงบ',y[7:]==[800,1200])
     go(a,'home');ok('มีสรุปผลเดือนในภาพรวม','สรุปผล' in main(a) and ('อยู่ในงบ' in main(a) or 'เกินงบ' in main(a)));a.evaluate("document.querySelector('.msum').scrollIntoView()");a.wait_for_timeout(200);a.screenshot(path=O+'msum.png');a.evaluate("document.querySelector('#main').scrollTop=0")
     # ค่าประจำอัตโนมัติบน 2 เครื่องพร้อมกัน ต้องไม่ซ้ำ
     a.evaluate("S.rec.push({id:'zz',name:'เน็ต',amt:599,cat:'util',acct:'cash',day:1,every:1,auto:1,next:0,done:[]});save()");synced(a);a.evaluate('autos()&&save()');d.evaluate('Sync.now()');d.wait_for_timeout(700);synced(d);synced(a);a.evaluate('Sync.now()');a.wait_for_timeout(500)
@@ -154,7 +156,7 @@ with P() as pw:
     # ปลายเดือน: เปลี่ยนวันที่ไปต้นเดือนถัดไป แล้วเสนอย้ายเงินเหลือ
     d.clock.install();d.clock.set_fixed_time('2027-01-01T09:00:00+07:00');d.evaluate('tick()');go(d,'home');d.wait_for_timeout(200)
     ok('ขึ้นเดือนใหม่เห็นสรุปเดือนก่อน',d.locator('[data-a=sumok]').count()==1);d.click('[data-a=sumok]');ok('รับทราบแล้วหาย',d.locator('[data-a=sumok]').count()==0)
-    ok('ข้ามเดือนแล้วเสนอย้ายเงินเหลือ','จะ' in main(d) or 'ย้ายไปเงินฉุกเฉิน' in main(d));L=d.evaluate('Math.floor(calc(last(0)).left)');d.click('[data-a=sweep][data-v=efund]');ok('ย้ายแล้วเงินเหลือเป็น 0',L>0 and abs(d.evaluate('calc(last(0)).left'))<1)
+    ok('ข้ามเดือนแล้วเสนอย้ายเงินเหลือ','จะ' in main(d) or 'ย้ายไปเงินฉุกเฉิน' in main(d));L=d.evaluate('Math.floor(calc(last(0)).inc)');d.click('[data-a=sweep][data-v=efund]');ok('ย้ายแล้วเงินเหลือเป็น 0',L>0 and abs(d.evaluate('calc(last(0)).inc'))<1)
     # ออกจากระบบ
     a.evaluate('X.close();X.out()');a.wait_for_selector('form');ok('ออกแล้วไม่เหลือข้อมูลในเครื่อง',a.evaluate("Object.keys(localStorage).filter(k=>/^jod-[0-9a-f]{8}-|auth/.test(k)).length")==0)
     for p,n in((a,'a'),(d,'d'),(q,'q')):ok('ไม่มี error '+n+' '+str(p.errs[:3]),not p.errs)
