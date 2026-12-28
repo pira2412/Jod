@@ -108,10 +108,10 @@ with P() as pw:
     # คิดจากรายได้ของเดือน ไม่ใช่เงินในบัญชี + สรุปผลสิ้นเดือน
     T="(fn)=>{const k=JSON.stringify(S),t=S.today;try{return eval('('+fn+')')()}finally{S=JSON.parse(k);S.today=t}}"
     x=a.evaluate(T,"()=>{const m=mi(S.today);S.E=[];S.inc=S.inc.map(()=>0);S.ip={};for(const k in S.plan)S.plan[k]=S.plan[k].map(()=>0);const o=ipO('i-sal');o.v[m]=20000;o.sso[m]=750;const q=ipO('i-free');q.v[m]=5000;const c=(n,p)=>S.plan[n][m]=p;c('util',3000);c('food',4000);c('efund',2000);const a0=calc().Vi;acc('sav').base=999999;const a1=calc().Vi;add({t:'i',who:'me',n:S.today,m,name:'s',cat:'i-sal',amt:19000,acct:'cash'});const a2=incB(m),a3=calc().Vi;add({t:'x',who:'me',n:S.today,name:'f',cat:'food',amt:5200,acct:'cash'});add({t:'x',who:'me',n:S.today,name:'u',cat:'util',amt:2500,acct:'cash'});const z=sumM(m);S.today=first(m+1);const y=sumM(m);return[a0,a1,a2,a3,z.B,z.use,z.over.map(v=>v.c.id),z.left,y.I]}")
-    ok('คิดจากรายได้เดือนนั้น ไม่ใช้ยอดบัญชี',x[:2]==[19250,19250]);ok('รับจริงแทนที่คาดเฉพาะแหล่งนั้น',x[2:4]==[24000,19000]);ok('สรุปเทียบงบถูก',x[4:8]==[7000,7700,['food'],24000-2000-7700]);ok('เดือนที่ผ่านแล้วใช้รายรับจริง',x[8]==19000)
+    ok('คิดจากรายได้เดือนนั้น ไม่ใช้ยอดบัญชี',x[:2]==[14250,14250]);ok('รับจริงแทนที่คาดเฉพาะแหล่งนั้น',x[2:4]==[19250,14250]);ok('สรุปเทียบงบถูก',x[4:8]==[7000,7700,['food'],19250-7700]);ok('เดือนที่ผ่านแล้วใช้รายรับจริง',x[8]==19000)
     Z="()=>{const m=mi(S.today);S.E=[];S.inc=S.inc.map(()=>0);S.ip={};for(const k in S.plan)S.plan[k]=S.plan[k].map(()=>0);S.acc=S.acc.filter(a=>a.id==='cash'||a.id==='sav');acc('sav').base=9000;const B=(id,r,base)=>S.acc.push({id,k:'bank',name:id,r,base,chk:S.today}),inc=v=>ipO('i-sal').v[m]=v,c=(n,p)=>S.plan[n][m]=p,x=(cat,amt,o)=>add({t:'x',who:'me',n:S.today,name:cat,cat,amt,acct:'cash',...o}),mv=(acct,to,amt)=>add({t:'t',who:'me',n:S.today,name:'mv',amt,acct,to}),o=[],q=(...k)=>{const s=sumM(m);o.push(k.length>1?k.map(i=>s[i]):s[k[0]])};inc(20000);%s;return o}"
     z=lambda js:a.evaluate(T,Z%js)
-    ok('ใช้ได้ไม่เกินงบแปรผัน และไม่เกินรายได้',z("o.push(calc().V);c('food',3000);o.push(calc().V,calc().inc);inc(1000);o.push(calc().V)")==[20000,3000,20000,1000])
+    ok('ใช้ได้ไม่เกินงบแปรผัน และไม่เกินรายได้',z("o.push(calc().V);c('food',3000);o.push(calc().V,free(m));inc(1000);o.push(calc().V)")==[20000,3000,17000,1000])
     ok('กติกา 1 จำเป็นไม่กลบแปรผัน',z("c('rent',5000);c('food',1000);x('rent',4000);x('food',1800);q('ov','nd','vd')")==[[800,0,800]])
     ok('กติกา 2 สำรองไม่เกินเท่าที่มี',z("c('food',1000);B('r1','res',1000);x('fix',900);q('ov','sh');x('fix',4100);q('ov','sh')")==[[0,0],[4000,4000]])
     ok('กติกา 2 จ่ายตรงจากบัญชีสำรอง',z("c('food',1000);B('r1','res',6000);x('shop',5000,{acct:'r1'});q('ov','ru','uv');x('shop',2000,{acct:'r1'});q('ov');o.push(over(S.E.at(-1)))")==[[0,5000,0],1000,False])
@@ -170,7 +170,7 @@ with P() as pw:
     # ปลายเดือน: เปลี่ยนวันที่ไปต้นเดือนถัดไป แล้วเสนอย้ายเงินเหลือ
     d.clock.install();d.clock.set_fixed_time('2027-01-01T09:00:00+07:00');d.evaluate('tick()');go(d,'home');d.wait_for_timeout(200)
     ok('ขึ้นเดือนใหม่เห็นสรุปเดือนก่อน',d.locator('[data-a=sumok]').count()==1);d.click('[data-a=sumok]');ok('รับทราบแล้วหาย',d.locator('[data-a=sumok]').count()==0)
-    ok('ข้ามเดือนแล้วเสนอย้ายเงินเหลือ','จะ' in main(d) or 'ย้ายไปเงินฉุกเฉิน' in main(d));L=d.evaluate('Math.floor(calc(last(0)).inc)');d.click('[data-a=sweep][data-v=efund]');ok('ย้ายแล้วเงินเหลือเป็น 0',L>0 and abs(d.evaluate('calc(last(0)).inc'))<1)
+    ok('ข้ามเดือนแล้วเสนอย้ายเงินเหลือ','จะ' in main(d) or 'ย้ายไปเงินฉุกเฉิน' in main(d));L=d.evaluate('Math.floor(sumM(0).left)');d.click('[data-a=sweep][data-v=efund]');ok('ย้ายแล้วเงินเหลือเป็น 0',L>0 and abs(d.evaluate('sumM(0).left'))<1)
     # ออกจากระบบ
     a.evaluate('X.close();X.out()');a.wait_for_selector('form');ok('ออกแล้วไม่เหลือข้อมูลในเครื่อง',a.evaluate("Object.keys(localStorage).filter(k=>/^jod-[0-9a-f]{8}-|auth/.test(k)).length")==0)
     for p,n in((a,'a'),(d,'d'),(q,'q')):ok('ไม่มี error '+n+' '+str(p.errs[:3]),not p.errs)
