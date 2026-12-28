@@ -4,10 +4,12 @@ from playwright.sync_api import sync_playwright as P
 U='http://localhost:8123';O='/tmp/shots/';fails=[]
 def ok(n,c):
     print('OK  ' if c else 'FAIL',n);c or fails.append(n)
-def signup(c,mail,name):
+def signup(c,mail,name,code=''):
     p=c.new_page();p.errs=[]
     p.on('pageerror',lambda e:p.errs.append(str(e)));p.on('console',lambda m:p.errs.append(m.text) if m.type=='error' and 'Failed to load' not in m.text and 'ERR_INTERNET' not in m.text else None)
-    p.goto(U);p.click('[data-m=up]');p.fill('[name=name]',name);p.fill('[name=email]',mail);p.fill('[name=pw]','longpass99');p.click('form .btn');p.wait_for_selector('#main h1');return p
+    p.goto(U);p.click('[data-m=up]');p.fill('[name=name]',name);p.fill('[name=email]',mail);p.fill('[name=pw]','longpass99');p.click('form .btn')
+    if code:p.wait_for_selector('[name=code]');p.fill('[name=code]',code);p.click('form .btn')
+    p.wait_for_selector('#main h1');return p
 def key(p,s):
     for ch in s:p.click(f'.keys button[data-v="{ch}"]')
 def until(p,x,t=8000):
@@ -132,7 +134,7 @@ with P() as pw:
     d.evaluate("(()=>{const k=Object.keys(localStorage).find(k=>/^jod-[0-9a-f]{8}-/.test(k)),x=JSON.parse(localStorage[k]);delete x.S.ip;delete x.D.v;x.S.E.forEach(e=>delete e.ded);window.onbeforeunload=null;sessionStorage.z=JSON.stringify([k,x])})()");d.evaluate("(()=>{const[k,x]=JSON.parse(sessionStorage.z);localStorage[k]=JSON.stringify(x);location.reload()})()");d.wait_for_selector('#main h1');d.wait_for_timeout(1500)
     ok('อัปเดตจากเวอร์ชันเก่าแล้วได้ครบ',d.evaluate(f"[incP({m0}+1),Math.max(...S.E.map(dedS))]")==[47950,300]);synced(d);a.evaluate("Sync.now()");a.wait_for_timeout(500);ok('ไม่ทับข้อมูลเดิม',a.evaluate(f"[incP({m0}+1),Math.max(...S.E.map(dedS))]")==[47950,300]);a.evaluate("X.del(S.E.find(e=>e.ded).id)");a.evaluate(f"S.ip['i-free'].v[{m0}]=0;S.ip['i-free'].tax[{m0}]=0;save()");synced(a);d.evaluate("U.pv='y'")
     # คนที่ 2
-    c3=b.new_context(**ph);q=signup(c3,'pair@x.co','แพร');go(a,'set');a.click('[data-a=hcode]');a.wait_for_selector('#main b[style*=letter]');code=a.inner_text('#main b[style*=letter]')
+    c3=b.new_context(**ph);q=signup(c3,'pair@x.co','แพร',a.evaluate("JodApi.rpc('jod_signup_code',{make:true}).then(r=>r.code)"));go(a,'set');a.click('[data-a=hcode]');a.wait_for_selector('#main b[style*=letter]');code=a.inner_text('#main b[style*=letter]')
     a.screenshot(path=O+'set.png',full_page=True)
     go(q,'set');q.fill('#hj','ZZZZZZZZ');q.click('[data-a=hjoin]');q.wait_for_timeout(700);ok('รหัสผิดบอกได้','รหัสไม่ถูกต้อง' in q.inner_text('#toast'))
     q.fill('#hj',code.lower());q.click('[data-a=hjoin]');until(q,"S.hh?.partner==='Tree'")
@@ -140,10 +142,10 @@ with P() as pw:
     a.evaluate('Sync.now()');a.wait_for_timeout(500);ok('เห็นชื่ออีกคน',a.evaluate('him()')=='แพร')
     a.evaluate("X.new('voice')");a.fill('#say','น้ำยาซักผ้า 189 กองกลาง');a.click('#fields .btn');synced(a);q.evaluate('Sync.now()');q.wait_for_timeout(500)
     ok('กองกลางตรงกันทั้งสองคน',q.evaluate("bal(acc('pot'))")==-189==a.evaluate("bal(acc('pot'))") and q.evaluate("S.E.filter(e=>e.who==='b').length")==1)
-    q.evaluate("U.p.home.k='month';U.who='home'");go(q,'dash');q.wait_for_timeout(200);q.screenshot(path=O+'homedash.png')
+    q.evaluate("U.p.home.k='month';U.who='home'");go(q,'home');q.wait_for_timeout(200);q.screenshot(path=O+'homedash.png')
     q.evaluate("U.open=Date.now()+3e5;X.go('acct');X.acc('pot')");q.fill('#a-b','5000');q.click('[data-a=asave]');q.wait_for_timeout(800);a.evaluate('Sync.now()');a.wait_for_timeout(500);ok('ปรับกองกลางแล้วตรงกัน',a.evaluate("bal(acc('pot'))")==5000)
     # XSS จากอีกคน
-    a.evaluate("X.close();add({t:'x',who:'me',n:S.today,name:'<img src=x onerror=window.pwn=1>',cat:'hse',amt:1,acct:'pot',home:1});save()");synced(a);q.evaluate('Sync.now()');q.wait_for_timeout(500);q.evaluate("X.close();U.who='home'");go(q,'dash');q.wait_for_timeout(300);ok('ชื่อรายการแปลกๆ ไม่รันโค้ด',q.evaluate('window.pwn')is None and '<img' in main(q))
+    a.evaluate("X.close();add({t:'x',who:'me',n:S.today,name:'<img src=x onerror=window.pwn=1>',cat:'hse',amt:1,acct:'pot',home:1});save()");synced(a);q.evaluate('Sync.now()');q.wait_for_timeout(500);q.evaluate("X.close();U.who='home'");go(q,'home');q.wait_for_timeout(300);ok('ชื่อรายการแปลกๆ ไม่รันโค้ด',q.evaluate('window.pwn')is None and '<img' in main(q))
     # โทเคนหมดอายุ
     urllib.request.urlopen(U+'/test/expire');a.evaluate("X.close();add({t:'x',who:'me',n:S.today,name:'หลังโทเคนหมด',cat:'food',amt:7,acct:'cash'});save()");synced(a);ok('ต่ออายุล็อกอินเอง',a.evaluate("!!JodApi.session"))
     # สำรอง กู้คืน

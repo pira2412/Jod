@@ -11,6 +11,7 @@ http.createServer(async(q,s)=>{const u=new URL(q.url,'http://x'),J=(c,o)=>{s.wri
  if(u.pathname==='/auth/v1/signup'){const r=await db.query('insert into auth.users(email,pw) values($1,$2) on conflict do nothing returning id,email',[B.email,B.password]);if(!r.rows[0])return J(422,{error_code:'user_already_exists'});names[r.rows[0].id]=B.data?.name;return J(200,sess({...r.rows[0],name:B.data?.name}))}
  if(u.pathname==='/auth/v1/token'){if(u.searchParams.get('grant_type')==='refresh_token'){const x=rt.get(B.refresh_token);rt.delete(B.refresh_token);return x?J(200,sess(x)):J(400,{error_code:'refresh_token_not_found'})}
   const r=await db.query('select id,email from auth.users where email=$1 and pw=$2',[B.email,B.password]);return r.rows[0]?J(200,sess({...r.rows[0],name:names[r.rows[0].id]})):J(400,{error_code:'invalid_credentials'})}
+ if(u.pathname==='/auth/v1/user'&&q.method==='PUT'){const id=at.get((q.headers.authorization||'').slice(7));if(!id)return J(401,{});await db.query('update auth.users set pw=$1 where id=$2',[B.password,id]);return J(200,{id})}
  if(u.pathname==='/auth/v1/logout')return J(204);
  if(u.pathname==='/test/expire'){at.clear();return J(200)}
  if(u.pathname.startsWith('/rest/v1/rpc/')){const id=at.get((q.headers.authorization||'').slice(7));if(!id)return J(401,{code:'PGRST301'});const fn=u.pathname.slice(13).replace(/\W/g,''),k=Object.keys(B),c=await db.connect();
