@@ -28,8 +28,11 @@ with P() as pw:
     ok('รับเงินแล้วขึ้นยอดใช้ได้','ใช้ได้อีก' in main(a))
     ok('เงินที่รับก่อนเริ่มใช้ไม่บวกซ้ำ',a.evaluate("bal(acc('cash'))")==0 and a.evaluate('calc().V')==30000)
     # บัญชี + บัตร
-    a.evaluate("U.open=Date.now()+3e5");go(a,'acct');a.click('.btn[data-a=acc]');a.fill('#a-n','กสิกร');a.fill('#a-b','5000');a.select_option('#a-app','kplus');a.click('[data-a=asave]')
-    a.click('.btn[data-a=acc]');a.fill('#a-n','บัตร KTC');a.select_option('#a-k','card');a.fill('#a-b','0');a.click('[data-a=asave]');a.wait_for_timeout(200);a.screenshot(path=O+'acct.png')
+    a.evaluate("U.open=Date.now()+3e5");go(a,'acct');a.click('.btn2[data-a=acc]');a.fill('#a-n','กสิกร');a.fill('#a-b','5000');a.select_option('#a-app','kplus');a.click('[data-a=asave]')
+    a.click('.btn[data-a=card]');a.fill('#a-n','บัตร KTC');a.fill('#a-b','0');a.click('[data-a=asave]');ok('บัตรต้องมีวงเงิน',a.locator('#a-lim').count()==1);a.fill('#a-lim','50,000');a.click('[data-a=asave]')
+    ok('เห็นวงเงินบัตร',a.locator('.kp b').all_inner_texts()==['50,000','0','50,000']);a.evaluate("X.card()");a.fill('#a-n','ทดลอง');a.fill('#a-lim','30000');a.fill('#a-b','12000');a.click('[data-a=asave]');ok('รวมหลายใบ',a.locator('.kp b').all_inner_texts()==['80,000','12,000','68,000'])
+    a.click('.row:has-text("ทดลอง")');a.fill('#a-lim','10000');a.keyboard.press('Tab');a.wait_for_timeout(150);a.click('.box [data-a=close]');ok('แก้วงเงิน และเตือนเมื่อเกิน','เกินวงเงิน' in a.inner_text('.row:has-text("ทดลอง")'));a.evaluate("document.querySelector('.kp').scrollIntoView()");a.wait_for_timeout(200);a.screenshot(path=O+'cards.png');a.click('.row:has-text("ทดลอง")');a.wait_for_timeout(150);a.screenshot(path=O+'card-sheet.png');a.click('[data-a=adel]')
+    a.wait_for_timeout(200);a.screenshot(path=O+'acct.png')
     # งบ
     go(a,'budget');a.click('[data-a=cat][data-v=food]');a.fill('#c-p','6000');a.click('[data-a=csave]')
     a.click('[data-a=bg][data-v=need]');a.click('[data-a=cat][data-v=rent]');a.fill('#c-p','12000');a.click('[data-a=csave]');a.click('[data-a=bg][data-v=vary]');a.wait_for_timeout(200);a.screenshot(path=O+'budget.png')
@@ -39,6 +42,7 @@ with P() as pw:
     go(a,'home');a.click('.say');a.fill('#say','กาแฟ 65 บัตร KTC');a.wait_for_timeout(100);a.screenshot(path=O+'say.png');a.click('#fields .btn');a.wait_for_timeout(200)
     e=a.evaluate("S.E.at(-1)");ok('แยกประโยค',e['amt']==65 and e['cat']=='cafe' and a.evaluate(f"acc('{e['acct']}').name")=='บัตร KTC')
     ok('บัตรค้าง 65',a.evaluate("bal(S.acc.find(x=>x.k==='card'))")==65)
+    a.evaluate("U.open=Date.now()+3e5");go(a,'acct');ok('ใช้บัตรแล้ววงเงินลด',a.locator('.kp b').all_inner_texts()==['50,000','65','49,935'])
     a.evaluate("X.close();U.d=blank({t:'t',acct:S.acc.find(x=>x.name==='กสิกร').id,to:defC(),amt:65,s:'65'});sheet('entry',{mode:'key'})");V=a.evaluate('calc().left');a.click('.save')
     ok('จ่ายบิลไม่นับซ้ำ',a.evaluate("bal(S.acc.find(x=>x.k==='card'))")==0 and a.evaluate('calc().left')==V)
     a.evaluate("X.close()");go(a,'home');a.wait_for_timeout(5200);a.screenshot(path=O+'home.png',full_page=False)
