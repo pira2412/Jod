@@ -20,12 +20,6 @@ with P() as pw:
     T="(fn)=>{const k=JSON.stringify(S),t=S.today;try{return eval('('+fn+')')()}finally{S=JSON.parse(k);S.today=t;U.sheet=null;U.undo=null}}"
     def t(n,js,want):
         r=a.evaluate(T,js);ok(n,r==want,r)
-    REC="const m=mi(S.today);S.today=last(m)-3;S.acc.forEach(x=>x.chk=S.today);S.rec=[{id:'q',name:'net',amt:599,cat:'util',acct:'kb',day:29,every:1,auto:1,next:m,done:[]},{id:'w',name:'rent',amt:9000,cat:'rent',acct:'kb',day:30,every:1,auto:0,next:m,done:[]}];autos();S.today=first(m+1)+1;autos();"
-    t('ข้ามเดือน: อัตโนมัติถูกบันทึกลงเดือนเดิม ครั้งเดียว',"()=>{"+REC+"autos();return S.E.filter(e=>e.rec==='q').map(e=>[mi(e.n)-m,e.n===rday(S.rec[0],m),!!e.nb])}",[[0,True,False]])
-    t('ข้ามเดือน: การ์ดยังอยู่ ยืนยันแล้วลงเดือนเดิม',"()=>{"+REC+"const n=wait().length;render();const s=document.querySelectorAll('[data-a=rskip]').length;X.conf('w:'+m);return[n,s,wait().length,S.E.filter(e=>e.rec==='w').map(e=>mi(e.n)-m)]}",[1,1,0,[0]])
-    t('ข้ามเดือน: ไม่ได้จ่าย กดข้ามได้',"()=>{"+REC+"X.rskip('w:'+m);return[wait().length,S.E.filter(e=>e.rec==='w').length]}",[0,0])
-    t('ห่างแอพ 2 เดือน บันทึกครบ',"()=>{"+REC+"S.today=last(m+2);autos();return S.E.filter(e=>e.rec==='q').length}",3)
-    t('ปรับยอดบัญชีหลังวันจ่ายแล้ว ยืนยันย้อนหลังไม่หักซ้ำ',"()=>{"+REC+"acc('kb').chk=S.today;const v=bal(acc('kb'));X.conf('w:'+m);return bal(acc('kb'))-v}",0)
     t('ใช้บ่อยและพิมพ์ ไม่ลงบัตรที่ลบแล้ว',"()=>{add({t:'x',n:S.today,name:'cof',cat:'cafe',amt:65,acct:'cd'});X.adel('cd');X.fav(S.E.at(-1).id);return[U.d.acct===def(),parse('cof 65').acct===def(),!!acc(def()).off]}",[True,True,False])
     t('หมวดที่ลบแล้วไม่อยู่ในใช้บ่อย',"()=>{add({t:'x',n:S.today,name:'cof',cat:'cafe',amt:65,acct:'kb'});const n=freq().length;X.kdel('cafe');return[n,freq().length,parse('cof 65').cat==='cafe']}",[1,0,False])
     SRC="add({id:'z1',t:'x',n:S.today,name:'hosp',cat:'hlth',amt:5000,acct:'kb',un:1});U.open=Date.now()+1e6;X.src('z1');U.sheet.v={res:0,var:0,ef:5000,inv:0,goal:0};"
@@ -33,7 +27,6 @@ with P() as pw:
     t('ดึงเงินออมจากบัญชีที่มีเงิน',"()=>{"+SRC+"X.srcok();return "+B+"}",[0,45000,20000])
     t('ดึงจากบัญชีที่เลือก ไม่พอจึงดึงอีกบัญชี',"()=>{acc('sav').base=2000;"+SRC+"U.sheet.from='sav';X.srcok();const r="+B+";X.del('z1');return[r,"+B+"]}",[[0,47000,20000],[2000,50000,20000]])
     t('จ่ายจากบัญชีออมอยู่แล้ว ไม่ย้ายซ้ำ',"()=>{"+SRC+"S.E.at(-1).acct='ef';X.srcok();return "+B+"}",[0,45000,20000])
-    t('ลบรายการประจำแล้วคืนงบ',"()=>{const m=mi(S.today)+1;S.plan.insu=S.plan.insu.map(()=>200);X.rec();$('r-n').value='ins';$('r-a').value='12000';$('r-e').value='12';$('r-c').value='insu';X.rsave();const p=P('insu',m);X.rdel(S.rec.at(-1).id);return[p,P('insu',m),P('insu',m-1)]}",[1200,200,200])
     t('จ่ายบิลบัตรที่จ่ายเกิน ไม่ติดลบ',"()=>{const n=S.E.length;acc('cd').base=-50;X.new('bill:cd');const r=[U.d.amt,U.d.s];X.ok();return[...r,S.E.length-n]}",[0,'',0])
     t('ยอดบิลมีสตางค์ไม่เพี้ยน',"()=>{for(const v of[100.1,200.2])add({t:'x',n:S.today,name:'a',cat:'food',amt:v,acct:'cd'});X.new('bill:cd');return U.d.s}",'300.3')
     t('ชื่อเดือนก่อน ธ.ค. 2026',"()=>eRow({id:'k',t:'i',n:first(-2)+3,m:-1,name:'s',cat:'i-sal',amt:1,acct:'kb'}).includes('undefined')",False)
@@ -51,7 +44,6 @@ with P() as pw:
     z('ออมเพิ่มพิเศษแยกจากแผน',"inc('i-sal',20000);c('food',3000);c('efund',5000);x('efund',2000,{ex:1});const s=sumM(m);return[free(m),s.SA,s.SP,s.SX,calc().V]",[10000,0,5000,2000,3000])
     z('เงินพิเศษเข้า แล้วถาม และจัดการได้',"inc('i-sal',20000);c('food',3000);c('goal',1000);U.d=blank({t:'i',cat:'i-gift',amt:4000,acct:'cash'});sheet('entry',{mode:'key'});X.ok();const a=[U.sheet?.k,U.sheet?.amt,free(m)];$('x-c').value='goal';X.xsave();return[...a,free(m),savX(m)]",['xtra',4000,20000,16000,4000])
     z('เงินเดือนตามแผนเข้า ไม่ถาม',"inc('i-sal',20000);c('food',3000);U.d=blank({t:'i',cat:'i-sal',amt:20000,acct:'cash'});sheet('entry',{mode:'key'});X.ok();return U.sheet",None)
-    z('ค่าประจำกันเงินตั้งแต่ต้นเดือน แม้ยังไม่ตั้งงบ จ่ายแล้วไม่หักซ้ำ',"inc('i-sal',20000);S.rec=[{id:'q',name:'net',amt:600,cat:'util',acct:'cash',day:28,every:1,auto:1,next:m,done:[]}];const a=[calc().V,free(m)];S.today=last(m);autos();return[...a,calc().Vi]",[19400,19400,19400])
     z('สำรอง: ใช้งบเดือนก่อน แล้วค่อยบัญชี ไม่พอจึงเกิน',"inc('i-sal',20000);c('food',1000);c('fix',1000);B('r','res',2000);const o=[held(m)];x('fix',2500);o.push(sumM(m).sh);x('fix',1000);o.push(sumM(m).sh);return o",[3000,0,500])
     z('ย้ายเข้าบัญชีสำรองคือการกันตามงบ ไม่หักซ้ำ',"inc('i-sal',20000);c('fix',1000);B('r','res',2000);const a=[calc().V,held(m)];mv('cash','r',1000);return[...a,calc().V,held(m)]",[19000,3000,19000,3000])
     z('เหลือสิ้นเดือน',"got('i-sal',20000);c('food',3000);c('fix',1000);c('efund',5000);x('food',2500);x('efund',4000);S.today=first(m+1);return sumM(m).left",12500)
@@ -63,12 +55,33 @@ with P() as pw:
     z('รายการออมเก่าที่ไม่มีบัญชี ยังอยู่บัญชีออมเดิม',"B('scb','sav',50000);add({t:'x',n:S.today,name:'e',cat:'efund',amt:1000,acct:'cash'});return[bal(acc('scb')),bal(acc('sav'))]",[50000,10000])
     z('ย้ายเงินเหลือสิ้นเดือน แล้วเหลือ 0',"got('i-sal',20000);c('food',3000);x('food',2500);S.today=first(m+1);const a=sumM(m).left;X.sweep('efund');return[a,sumM(m).left,sumM(m).SX]",[17500,0,17500])
     # ตรวจโค้ด 29 ธ.ค. 2026
-    z('รายปี: ภาพรวมใช้ยอดจ่ายจริง',"for(let i=2;i<14;i++)c('insu',1000,i);S.rec=[{id:'y',name:'ins',amt:12000,cat:'insu',acct:'cash',day:1,every:12,auto:1,next:2,done:[]}];S.today=first(3);autos();const h=document.createElement('div'),k=o=>{U.p.home=o;h.innerHTML=ovr();return h.querySelector('.kp b').textContent};U.page='home';const R=[k({k:'year',o:0}),k({k:'month',o:-1}),k({k:'month',o:0}),out(first(2),last(2))];U.p.home={k:'month',o:0};return R",['12,000','12,000','0',12000])
-    z('รายปี: เหลือสิ้นเดือนหักเงินที่กันไว้ทุกเดือน',"const g=(i)=>add({t:'i',n:first(i),m:i,name:'s',cat:'i-sal',amt:20000,acct:'cash'});[1,2,3,4,14].forEach(g);S.rec=[{id:'y',name:'ins',amt:12000,cat:'insu',acct:'cash',day:1,every:12,auto:1,next:2,done:[]}];S.today=first(15);autos();return[1,2,3,4,14].map(i=>sumM(i).left)",[20000,8000,19000,19000,19000])
     z('เงินสำรองที่ใช้เกินแล้ว ไม่หักซ้ำเดือนถัดไป',"for(const i of[1,2,3])c('fix',1000,i);x('fix',3000);const o=[sumM(1).sh];S.today=first(3);return[...o,held(2),held(3)]",[2000,1000,2000])
-    z('รายการประจำใหม่ ไม่หักงบเดือนนี้',"inc('i-sal',20000);ipO('i-sal').v[m+1]=20000;S.rec=[{id:'q',name:'net',amt:599,cat:'util',acct:'cash',day:5,every:1,auto:1,next:m+1,done:[m]}];return[free(m),free(m+1)]",[20000,19401])
-    z('ผ่อนยาวบอกงวดสุดท้ายเป็นเดือนจริง',"S.debt=[{id:'d',k:'inst',name:'car',pm:8000,left:60,at:mK(m),chk:S.today}];U.open=Date.now()+1e6;const R=V.worth().match(/งวดสุดท้าย [^<]*/)[0];U.open=0;return R",'งวดสุดท้าย ม.ค. 75')
     z('ใช้พอดีงบ ไม่ขึ้นเกิน 0',"c('food',3.3);x('food',1.1);x('food',2.2);U.bg='vary';return V.budget().includes('>เกิน ')",False)
+    # จ่ายประจำ: รายเดือน ผ่อน รายปี ลงงบจนถึงงวดสุดท้าย และยืนยันก่อนจด (29 ธ.ค. 2026)
+    RC="const rc=o=>{const r={id:'q',name:'net',amt:600,cat:'util',acct:'cash',day:5,every:1,next:m,from:m,done:[],...o};S.rec.push(r);return r},pay=(r,q,v=r.amt)=>add(place(recE(r,q,v)));"
+    y=lambda n,js,want:z(n,RC+'return(()=>{'+js+'})()',want)
+    y('รายเดือน: กันเงินตั้งแต่ต้นเดือน จ่ายแล้วไม่หักซ้ำ',"inc('i-sal',20000);const r=rc({}),a=[calc().V,free(m)];pay(r,m);return[...a,calc().Vi,free(m)]",[19400,19400,19400,19400])
+    y('รายเดือน: เริ่มเดือนหน้า ไม่หักงบเดือนนี้',"inc('i-sal',20000);ipO('i-sal').v[m+1]=20000;rc({next:m+1,from:m+1});return[free(m),free(m+1)]",[20000,19400])
+    y('งบที่ตั้งเองกับจ่ายประจำ ใช้ยอดที่มากกว่า ไม่บวกซ้ำ',"rc({});c('util',2000);const a=P('util',m);c('util',300);return[a,P('util',m)]",[2000,600])
+    y('ผ่อน: ลงงบครบงวดแล้วหยุดเอง',"const r=rc({k:'inst',cat:'inst',amt:1500,n:3,tot:10});return[1,2,3,4].map(i=>P('inst',i)).concat(left(r),owe(r),kth(r,2))",[1500,1500,1500,0,3,4500,'งวด 9/10'])
+    y('ผ่อนผ่านบัตร: ยืนยันแล้วหนี้ผ่อนย้ายไปเป็นยอดบัตร หนี้รวมเท่าเดิม',"S.acc.push({id:'cd',k:'card',name:'k',lim:50000,base:0,cut:25,due:10,chk:first(-11)});const r=rc({k:'inst',cat:'inst',amt:1500,n:3,acct:'cd'}),a=NW();pay(r,m);const b=NW();return[a.D,a.inst,b.D,b.inst,b.card,left(r),bal(acc('cd'))+instOn(acc('cd'))]",[4500,4500,4500,3000,1500,2,4500])
+    y('ผ่อนยาวเกินตาราง ยังบอกงวดสุดท้ายถูก',"rc({k:'inst',cat:'inst',n:60});U.open=Date.now()+1e6;const R=V.worth().match(/งวดสุดท้าย [^ ]* ../)[0];U.open=0;return R",'งวดสุดท้าย ธ.ค. 74')
+    y('รายปี: หารตามเดือนที่เหลือ รอบต่อไปหาร 12 และจบตามจำนวนครั้ง',"const r=rc({cat:'insu',amt:12000,every:12,next:6,from:1,n:2});return[1,6,7,18,19].map(i=>P('insu',i)).concat(savedR(r,3))",[2000,2000,1000,1000,0,6000])
+    y('รายปี: เงินที่กันไว้ก่อนแล้วหักออก',"const r=rc({cat:'insu',amt:12000,every:12,next:6,from:1,sv:6000});return[P('insu',1),P('insu',7),savedR(r,1)]",[1000,1000,7000])
+    y('รายปี: จ่ายแล้วไม่เกินงบ จ่ายแพงกว่าที่กันไว้นับเฉพาะส่วนต่าง',"const r=rc({cat:'insu',amt:12000,every:12,next:6,from:1});S.today=first(6)+9;const e=pay(r,6);const a=[spent('insu',6),over(e),bal(acc('cash'))];e.amt=12500;return[...a,spent('insu',6),savedR(r,7)]",[2000,False,-12000,2500,1000])
+    y('รายปี: ภาพรวมใช้ยอดจ่ายจริง',"const r=rc({cat:'insu',amt:12000,every:12,next:2,from:1});S.today=first(3);pay(r,2);const h=document.createElement('div'),k=o=>{U.p.home=o;h.innerHTML=ovr();return h.querySelector('.kp b').textContent};U.page='home';const R=[k({k:'year',o:0}),k({k:'month',o:-1}),k({k:'month',o:0})];U.p.home={k:'month',o:0};return R",['12,000','12,000','0'])
+    y('รายปี: เหลือสิ้นเดือนไม่รวมเงินที่กันไว้ และรวมทั้งปีตรงกับเงินจริง',"[1,2,3,4].forEach(i=>got('i-sal',20000)&&(S.E.at(-1).n=first(i),S.E.at(-1).m=i));const r=rc({cat:'insu',amt:12000,every:12,next:3,from:1,n:1});S.today=first(3)+9;pay(r,3);S.today=first(5);const l=[1,2,3,4].map(i=>sumM(i).left);return[...l,sum(l,x=>x)-bal(acc('cash'))]",[16000,16000,16000,20000,0])
+    y('เช็กลิสต์: ขึ้นตั้งแต่ต้นเดือน ค้างข้ามเดือนไม่หาย ลงวันที่เดิม',"const r=rc({day:28});const a=chk().un.length;S.today=first(3)+1;const b=chk().un.map(x=>x.m);U.sheet=null;X.bill('q:1');X.bok();const e=S.E.at(-1);return[a,b,mi(e.n),e.n===rday(r,1),chk().un.map(x=>x.m)]",[1,[1,2,3],1,True,[2,3]])
+    y('เช็กลิสต์: ไม่จดเองจนกว่าจะยืนยัน และใช้ยอดที่ยืนยัน',"rc({});S.today=last(m);const a=S.E.length;X.bill('q:1');$('b-v').value='712.50';X.bok();return[a,S.E.at(-1).amt,chk().ok.length,chk().un.length]",[0,712.5,1,0])
+    y('เช็กลิสต์: ข้ามเดือน แล้วไม่กันเงินเดือนนั้น',"inc('i-sal',20000);rc({});X.bill('q:1');X.rskip();return[chk().un.length,S.E.length]",[0,0])
+    y('ลบรายการที่จดจากเช็กลิสต์ แล้วกลับมาให้ยืนยันใหม่',"const r=rc({});pay(r,m);const a=chk().un.length;X.del(S.E.at(-1).id);return[a,chk().un.length]",[0,1])
+    y('ยืนยันย้อนหลังหลังปรับยอดบัญชี ไม่หักซ้ำ',"rc({});S.today=first(2)+1;acc('cash').chk=S.today;const v=bal(acc('cash'));X.bill('q:1');X.bok();return bal(acc('cash'))-v",0)
+    y('แก้ยอด: เดือนที่ผ่านมาไม่เปลี่ยน',"S.plan.util=S.plan.util.map(()=>0);const r=rc({});S.today=first(2)+9;pay(r,1);X.rec('q');$('r-a').value='900';X.rsave();return[1,2,3].map(i=>P('util',i))",[600,900,900])
+    y('ลบ: เดือนที่ผ่านมาไม่เปลี่ยน เดือนนี้ที่จ่ายแล้วไม่กลายเป็นเกินงบ',"const r=rc({});S.today=first(2)+9;pay(r,1);pay(r,2);X.rdel('q');return[1,2,3].map(i=>P('util',i))",[600,600,0])
+    y('แก้รายปีระหว่างทาง เงินที่กันไว้ไม่หาย',"const r=rc({cat:'insu',amt:12000,every:12,next:6,from:1});S.today=first(3)+9;X.rec('q');const v=$('r-s').value;$('r-a').value='16000';X.rsave();return[v,P('insu',1),P('insu',3),P('insu',6),P('insu',7)]",['4,000',2000,3000,3000,1333.33])
+    y('พิมพ์งบต่ำกว่ารายการที่ต้องจ่ายไม่ได้ และบันทึกหน้ารายการไม่ทำให้งบค้างหลังงวดสุดท้าย',"rc({k:'inst',cat:'inst',amt:1500,n:2});S.today=first(m)+3;U.page='budget';U.bp=0;X.cat('inst');$('c-p').value='1,500';X.csave();return[1,2,3].map(i=>P('inst',i))",[1500,1500,0])
+    y('ลบหมวดที่ยังผ่อนไม่ครบไม่ได้',"rc({k:'inst',cat:'inst',n:3});X.kdel('inst');return[S.rec.length,cat('inst').end??null]",[1,None])
+    y('ย้ายรายการผ่อนแบบเก่ามาให้',"S.debt=[{id:'d1',k:'inst',name:'iPhone',pm:1500,left:7,tot:10,card:'',at:mK(0),chk:1},{id:'d2',k:'loan',name:'car',bal:9,chk:1}];upInst();const r=S.rec[0];return[S.debt.length,r.amt,left(r),r.tot,mL(lastDue(r)),chk().un.length,upInst()]",[1,1500,7,10,'ก.ค. 70',1,0])
     a.evaluate('save();render()');sy(a)
     # 2 เครื่อง
     d=enter(page(b,1300),'bug1@x.co');o="S.acc.map(x=>x.id).join()"
@@ -83,8 +96,8 @@ with P() as pw:
     a.reload();a.wait_for_selector('#main h1');sy(a);ok('เปิดใหม่ยังแสดงอยู่',a.evaluate('Sync.rej().join()')=='e:big' and a.evaluate("S.E.some(e=>e.id==='big')"))
     a.evaluate("S.E.find(e=>e.id==='big').note='สั้น';save()");sy(a);sy(d);ok('แก้แล้วขึ้นระบบ',a.evaluate('Sync.left()')==0 and d.evaluate("S.E.some(e=>e.id==='big')"))
     # เลิกทำรายการประจำ แล้วสองเครื่องต้องตรงกัน
-    a.evaluate("X.close();S.rec=[{id:'rt',name:'rent',amt:9000,cat:'rent',acct:'kb',day:1,every:1,auto:0,next:mi(S.today),done:[]}];save();render()");sy(a);sy(d);R="[wait().length,calc().Vi]";w0=a.evaluate(R)
-    a.evaluate("X.conf('rt:'+mi(S.today))");sy(a);sy(d);a.evaluate("X.undo()");sy(a);sy(d);r=[p.evaluate(R) for p in(a,d)];ok('เลิกทำแล้วการ์ดกลับมาทั้งสองเครื่อง',r==[w0,w0] and w0[0]==1,[w0,r]);a.evaluate("S.rec=[];save()");sy(a);sy(d)
+    a.evaluate("X.close();S.rec=[{id:'rt',name:'rent',amt:9000,cat:'rent',acct:'kb',day:1,every:1,next:mi(S.today),done:[]}];save();render()");sy(a);sy(d);R="[chk().un.length,calc().Vi]";w0=a.evaluate(R)
+    a.evaluate("X.bill('rt:'+mi(S.today));X.bok()");sy(a);sy(d);a.evaluate("X.undo()");sy(a);sy(d);r=[p.evaluate(R) for p in(a,d)];ok('เลิกทำแล้วการ์ดกลับมาทั้งสองเครื่อง',r==[w0,w0] and w0[0]==1,[w0,r]);a.evaluate("S.rec=[];save()");sy(a);sy(d)
     # คนที่ 2 และรหัสสมัคร
     a.evaluate("X.go('set')");a.click('[data-a=ucode]');a.wait_for_selector('#uscode');q=enter(page(b),'bug2@x.co',1,code=a.inner_text('#uscode'));q.evaluate("X.go('set')");q.wait_for_timeout(500);ok('คนที่ไม่ใช่ผู้ดูแลออกรหัสไม่ได้',q.locator('[data-a=ucode]').count()==0);a.evaluate("X.go('set')");a.wait_for_timeout(500);ok('นับผู้ใช้ และรหัสที่ใช้แล้วหาย','2 จาก 5 คน' in a.inner_text('#main') and a.locator('#uscode').count()==0);a.evaluate("X.go('home')")
     # ตั้งรหัสผ่านแล้วใช้ดูยอด
@@ -95,10 +108,5 @@ with P() as pw:
     d.click('[data-a=pw]');d.fill('[name=pw]','newpass1234');d.click('#auth .btn');d.wait_for_timeout(500);d.evaluate("X.go('acct')");d.click('[data-a=face]');d.fill('#pw [type=password]','newpass1234');d.click('#pw .btn:not(.btn2)');d.wait_for_timeout(500)
     ok('ตั้งรหัสใหม่แล้วใช้ดูยอดได้','KBank' in d.inner_text('#main'))
     a.evaluate('void X.face()');a.wait_for_selector('#pw');a.evaluate('render()');ok('วาดหน้าใหม่ระหว่างถามรหัสได้',a.locator('#pw').count()==1)
-    # เครื่องที่ปิดไว้นาน เปิดมาแล้วต้องดึงข้อมูลก่อนบันทึกรายการประจำอัตโนมัติ ไม่งั้นทับยอดที่แก้จากอีกเครื่อง
-    a.click('#pw .btn2');D=a.evaluate("iso(first(mi(S.today)+1)+27)");a.evaluate("S.rec=[{id:'net1',name:'net',amt:599,cat:'util',acct:'kb',day:28,every:1,auto:1,next:mi(S.today)+1,done:[]}];save()");sy(a);sy(d);C=d.context;d.close()
-    a.clock.install();a.clock.set_fixed_time(D+'T09:00:00+07:00');a.evaluate('tick()');sy(a);N="S.E.filter(e=>e.rec==='net1').map(e=>e.amt)";ok('ถึงกำหนดแล้วบันทึกอัตโนมัติ',a.evaluate(N)==[599],a.evaluate(N))
-    a.evaluate("X.edit(S.E.find(e=>e.rec==='net1').id);U.d.amt=650;X.ok();X.close()");sy(a)
-    d=C.new_page();d.errs=[];d.on('pageerror',lambda e:d.errs.append(str(e)));d.clock.install();d.clock.set_fixed_time(D+'T20:00:00+07:00');d.goto(U);d.wait_for_selector('#main h1');sy(d);sy(a);r=[p.evaluate(N) for p in(a,d)];ok('รายการประจำที่แก้ยอดแล้ว ไม่ถูกเครื่องที่ปิดไว้ทับ',r==[[650],[650]],r)
     for p in(a,d,q):ok('ไม่มี error',not p.errs,p.errs)
 print('FAILS',fails);sys.exit(bool(fails))

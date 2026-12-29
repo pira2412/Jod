@@ -48,9 +48,10 @@ with P() as pw:
     # ทรัพย์สินและหนี้สิน
     a.click('[data-a=go][data-v=worth]');W="(()=>{const w=NW();return[w.A,w.D,w.N]})()";w0=a.evaluate(W);ok('หนี้บัตรเข้าหน้าหนี้สิน',w0[1]==65)
     a.click('[data-a=ast][data-v=""]');a.fill('#w-n','ทองแท่ง');a.fill('#w-v','50,000');a.fill('#w-c','40000');a.click('[data-a=astsave]');ok('เพิ่มการลงทุน เห็นกำไร','กำไร 10,000 (25%)' in a.inner_text('#main'))
-    a.click('[data-a=debt][data-v=""]');a.wait_for_timeout(150);a.fill('#w-n','iPhone');a.fill('#w-p','1500');a.fill('#w-l','7');a.fill('#w-t','10');a.select_option('#w-a',label='บัตร KTC');a.screenshot(path=O+'debt-sheet.png');a.click('[data-a=debtsave]');a.click('[data-a=debt][data-v=""]');a.fill('#w-n','รถ');a.click('[data-a=dk][data-v=loan]');ok('สลับประเภทแล้วชื่อยังอยู่',a.input_value('#w-n')=='รถ');a.fill('#w-v','200000');a.fill('#w-p','8000');a.click('[data-a=debtsave]')
+    a.click('[data-a=rec][data-v="new:inst"]');a.wait_for_timeout(150);a.fill('#r-n','iPhone');a.fill('#r-a','1500');a.select_option('#r-m',a.evaluate('String(mi(S.today)+1)'));a.fill('#r-l','7');a.fill('#r-t','10');a.select_option('#r-w',label='บัตร KTC');ok('บอกว่าลงงบถึงเดือนไหน','รวม 10,500' in a.inner_text('#r-x'));a.screenshot(path=O+'inst-sheet.png');a.click('[data-a=rsave]')
+    a.click('[data-a=debt][data-v=""]');a.fill('#w-n','รถ');a.fill('#w-v','200000');a.fill('#w-p','8000');a.click('[data-a=debtsave]')
     ok('สุทธิถูก',a.evaluate(W)==[w0[0]+50000,65+10500+200000,w0[0]+50000-210565]);a.wait_for_timeout(200);a.evaluate("document.querySelector('#toast').innerHTML=''");a.screenshot(path=O+'worth-phone.png');a.evaluate("document.querySelector('#main .grid section:nth-child(2)').scrollIntoView()");a.screenshot(path=O+'worth-phone2.png')
-    ok('เดือนถัดไปงวดลดเอง',a.evaluate("(()=>{const t=S.today;S.today=first(mi(t)+2);const x=[instL(S.debt[0]),owe(S.debt[0]),owe(S.debt[1])];S.today=first(mi(t)+9);x.push(instL(S.debt[0]));S.today=t;return x})()")==[5,7500,200000,0])
+    ok('ผ่อนลงงบให้ 7 เดือน',a.evaluate("Array.from({length:9},(_,i)=>P('inst',mi(S.today)+i))")==[0]+[1500]*7+[0])
     ok('ไม่ล้นจอ หน้าทรัพย์สิน',a.evaluate("[...document.querySelectorAll('#main *')].every(e=>e.getBoundingClientRect().right<=innerWidth+1)"))
     a.click('[data-a=go][data-v=acct]:not(#tabs *)');ok('ผ่อนกันวงเงินบัตร',a.locator('.kp b').all_inner_texts()==['50,000','10,565','39,435']);synced(a)
     d2=a.evaluate("canon([S.ast,S.debt,S.nw])");a.evaluate("U.open=0");go(a,'worth');ok('ต้องยืนยันก่อนดูยอด',a.locator('.lock').count()==1 and '50,000' not in a.inner_text('#main'));a.evaluate("U.open=Date.now()+3e5")
@@ -74,10 +75,10 @@ with P() as pw:
     go(d,'plan');d.click('[data-a=pv][data-v=y]');d.wait_for_timeout(200);i=d.locator('input[data-c=go]').first;d.locator('input[data-c=go]:not([disabled])').first.fill('1800');d.keyboard.press('Tab');d.screenshot(path=O+'plan.png');synced(d)
     a.evaluate('Sync.now()');a.wait_for_timeout(600);ok('แก้งบบนคอม ขึ้นบน iPhone',a.evaluate("P('go',mi(S.today))")==1800)
     go(d,'home');ok('รายจ่ายของบ้านและกองกลางถูกเอาออกแล้ว','ของบ้าน' not in d.inner_text('body') and 'กองกลาง' not in d.inner_text('body'));ok('รวมหน้าแรกกับ Dashboard',d.locator('#side [data-v=dash]').count()==0 and all(x in d.inner_text('#main') for x in('ภาพรวม','งบเทียบใช้จริง','ใช้มากสุด')) and d.locator('.per').count()==1);d.click('[data-a=shift][data-v="-1"]');ok('ย้อนเดือนในภาพรวมได้',d.evaluate("U.p.home.k+U.p.home.o")=='month-1');d.click('[data-a=per][data-v=year]');ok('ดูทั้งปีได้',d.evaluate("U.p.home.k")=='year');d.click('[data-a=per][data-v=month]');go(d,'home');d.wait_for_timeout(200);d.screenshot(path=O+'deskhome.png')
-    RW="canon([...Sync.rows()].filter(([k])=>/^(ast|debt|nw)/.test(k)).sort())"
-    d.evaluate("U.open=Date.now()+3e5;Sync.now()");d.wait_for_timeout(800);go(d,'worth');ok('คอมได้ทรัพย์สินหนี้สินครบ',d.evaluate(RW)==a.evaluate(RW) and d.evaluate('S.ast.length+S.debt.length')==3 and d.evaluate(W)==a.evaluate(W));d.wait_for_timeout(200);d.screenshot(path=O+'worth.png')
-    for i,k in(('ast','ast'),('debt','debt'),('debt','debt')):d.click(f'#main .row[data-a={i}]');d.click(f'[data-a=wdel]')
-    ok('ลบครบ',d.evaluate('S.ast.length+S.debt.length')==0);synced(d);a.evaluate('Sync.now()');a.wait_for_timeout(600);ok('ลบแล้วหายทั้งสองเครื่อง',a.evaluate('S.ast.length+S.debt.length')==0)
+    RW="canon([...Sync.rows()].filter(([k])=>/^(ast|debt|rec|nw)/.test(k)).sort())"
+    d.evaluate("U.open=Date.now()+3e5;Sync.now()");d.wait_for_timeout(800);go(d,'worth');ok('คอมได้ทรัพย์สินหนี้สินครบ',d.evaluate(RW)==a.evaluate(RW) and d.evaluate('S.ast.length+S.debt.length+S.rec.length')==3 and d.evaluate(W)==a.evaluate(W));d.wait_for_timeout(200);d.screenshot(path=O+'worth.png')
+    for i,k in(('ast','wdel'),('debt','wdel'),('rec','rdel')):d.click(f'#main .row[data-a={i}]');d.click(f'.box [data-a={k}]')
+    ok('ลบครบ',d.evaluate('S.ast.length+S.debt.length+S.rec.length')==0);synced(d);a.evaluate('Sync.now()');a.wait_for_timeout(600);ok('ลบแล้วหายทั้งสองเครื่อง',a.evaluate('S.ast.length+S.debt.length+S.rec.length')==0)
     # วางงบรายเดือน: คอมแล้วมือถือ
     go(d,'plan');d.click('[data-a=pv][data-v=m]');m0=d.evaluate('mi(S.today)');g0=d.evaluate(f"P('go',{m0})");d.click('[aria-label="เดือนถัดไป"]');d.fill('#mp input[data-c=go]','2500');d.fill('#mp input[data-ip=i-sal]','40000');d.keyboard.press('Tab');d.wait_for_timeout(200)
     ok('แก้งบรายเดือน กระทบเดือนเดียว',d.evaluate(f"[P('go',{m0}),P('go',{m0}+1),P('go',{m0}+2)]")==[g0,2500,d.evaluate(f"P('go',{m0}+2)")] and d.evaluate(f"P('go',{m0}+2)")!=2500)
@@ -131,9 +132,14 @@ with P() as pw:
     a.evaluate("U.open=Date.now()+3e5;S.acc.push({id:'gx',k:'bank',name:'TTB-สำรอง',base:3000,chk:S.today});save()");go(a,'acct');ok('เดาป้ายให้จากชื่อ','TTB-สำรอง = สำรอง' in main(a));a.wait_for_timeout(150);a.screenshot(path=O+'role.png');a.click('[data-a=gok][data-v="1"]');ok('ติดป้ายแล้ว',a.evaluate("role(acc('gx'))")=='res' and a.locator('[data-a=gok]').count()==0)
     a.evaluate("X.new('key')");a.click('[data-a=da][data-v=sav]');ok('บอกว่าจ่ายจากออมนับเกิน','นับเป็นเกินงบ เว้นแต่' in a.inner_text('.box'));a.click('[data-a=gl][data-v=goal]');a.wait_for_timeout(150);a.screenshot(path=O+'goal.png');a.click('[data-a=da][data-v=gx]');ok('บอกว่าสำรองไม่นับเกิน','เงินสำรอง ไม่นับเป็นเกินงบ' in a.inner_text('.box'));a.evaluate("X.close();S.acc=S.acc.filter(x=>x.id!=='gx');save()");synced(a)
     go(a,'home');ok('มีสรุปผลเดือนในภาพรวม','สรุปผล' in main(a) and ('อยู่ในงบ' in main(a) or 'เกินงบ' in main(a)));a.evaluate("document.querySelector('.msum').scrollIntoView()");a.wait_for_timeout(200);a.screenshot(path=O+'msum.png');a.evaluate("document.querySelector('#main').scrollTop=0")
-    # ค่าประจำอัตโนมัติบน 2 เครื่องพร้อมกัน ต้องไม่ซ้ำ
-    a.evaluate("S.rec.push({id:'zz',name:'เน็ต',amt:599,cat:'util',acct:'cash',day:1,every:1,auto:1,next:0,done:[]});save()");synced(a);a.evaluate('autos()&&save()');d.evaluate('Sync.now()');d.wait_for_timeout(700);synced(d);synced(a);a.evaluate('Sync.now()');a.wait_for_timeout(500)
-    ok('รายการประจำไม่ซ้ำ',a.evaluate("S.E.filter(e=>e.rec==='zz').length")==1 and d.evaluate("S.E.filter(e=>e.rec==='zz').length")==1)
+    # จ่ายประจำ: เพิ่มจากเมนู ขึ้นเช็กลิสต์หน้าแรก ยืนยันยอดแล้วจดให้ ตรงกันทั้งสองเครื่อง
+    a.evaluate("X.close()");a.click('#tabs [data-v=bills]');a.click('[data-a=rec][data-v="new:mo"].btn2');a.click('[data-a=rq] >> nth=0');a.fill('#r-a','9000');a.select_option('#r-m',a.evaluate('String(mi(S.today))'));a.wait_for_timeout(150);a.screenshot(path=O+'rec-sheet.png');a.click('[data-a=rsave]')
+    a.click('[data-a=rec][data-v="new:yr"]');a.fill('#r-n','ประกันรถ');a.fill('#r-a','12000');a.select_option('#r-m',a.evaluate('String(mi(S.today)+5)'));ok('รายปีบอกยอดกันต่อเดือน','เดือนละ 2,000' in a.inner_text('#r-x'));a.screenshot(path=O+'yr-sheet.png');a.click('[data-a=rsave]')
+    a.click('[data-a=rec][data-v="new:mo"].btn2');a.fill('#r-n','ค่าไฟ');a.fill('#r-a','1200');a.fill('#r-d','31');a.select_option('#r-m',a.evaluate('String(mi(S.today))'));a.click('[data-a=rsave]');a.evaluate("document.querySelector('#toast').innerHTML=''");a.wait_for_timeout(150);a.screenshot(path=O+'bills.png',full_page=True)
+    go(a,'home');ok('เช็กลิสต์ขึ้นหน้าแรก',a.locator('#ck [data-a=bill]').count()==2 and 'เหลือ 10,200' in a.inner_text('#ck'));n0=a.evaluate('S.E.length');a.click('#ck [data-a=bill]:has-text("ค่าไฟ")');a.fill('#b-v','1,350');a.wait_for_timeout(150);a.screenshot(path=O+'bill-sheet.png');a.click('[data-a=bok]');a.evaluate('X.close()')
+    ok('ยืนยันแล้วจดตามยอดจริง',a.evaluate('S.E.length')==n0+1 and a.evaluate('S.E.at(-1).amt')==1350 and a.locator('#ck .cb.on').count()==1);a.evaluate("document.querySelector('#toast').innerHTML='';document.querySelector('#ck').scrollIntoView()");a.wait_for_timeout(150);a.screenshot(path=O+'check.png')
+    synced(a);d.evaluate('Sync.now()');d.wait_for_timeout(700);ok('เช็กลิสต์ตรงกันอีกเครื่อง',d.evaluate("[chk().un.length,chk().ok.length,P('insu',mi(S.today)+5),P('insu',mi(S.today)+6)]")==[1,1,2000,1000]);go(d,'bills');d.wait_for_timeout(150);d.screenshot(path=O+'bills-desk.png')
+    a.evaluate("S.rec=[];S.E=S.E.filter(e=>!e.rec);save();U.sheet=null;render()");synced(a);d.evaluate('Sync.now()');d.wait_for_timeout(600)
     # จดรับเงินที่โดนหัก + เครื่องที่เคยใช้เวอร์ชันเก่า
     a.evaluate(f"S.ip['i-free'].v[{m0}]=10000;S.ip['i-free'].tax[{m0}]=300;save()");a.evaluate("X.new('inc')");a.click('[data-a=dc][data-v=i-free]');a.click('[data-a=ded]');a.click('[data-a=dpl]');ok('ใช้ยอดหักตามแผน',a.inner_text('#amt') in('9700','9,700') and '10,000' in a.inner_text('#d-g'));a.wait_for_timeout(150);a.screenshot(path=O+'ded-phone.png')
     b0=a.evaluate("bal(acc(U.d.acct))");w0=a.evaluate("U.d.acct");a.click('.save');e=a.evaluate("S.E.at(-1)");ok('เข้าบัญชีเท่ายอดหลังหัก',e['amt']==9700 and e['ded']=={'tax':300} and a.evaluate(f"S.E.at(-1).nb||bal(acc('{w0}'))-({b0})") in(1,9700));synced(a)
@@ -159,7 +165,7 @@ with P() as pw:
     go(a,'acct');a.click('[data-a=face]');a.wait_for_selector('#pw');a.fill('#pw [type=password]','longpass99');a.click('#pw .btn');a.wait_for_timeout(400);ok('ยืนยันแล้วเห็นยอด','กสิกร' in main(a))
     # ทุกหน้าไม่ล้นจอ
     for p,n in((a,'มือถือ'),(d,'คอม')):
-        for v in('home','list','budget','acct','worth','set','plan'):
+        for v in('home','list','bills','budget','acct','worth','set','plan'):
             if n=='มือถือ' and v=='plan':continue
             go(p,v);w=p.evaluate("[...document.querySelectorAll('#main>*')].some(e=>e.getBoundingClientRect().right>innerWidth+1&&!e.classList.contains('pills'))")
             if w:ok(f'{n} {v} ไม่ล้น',False)
