@@ -1,5 +1,5 @@
 # สมัคร จด งบ ออฟไลน์ 2 เครื่อง 2 คน กู้คืนไฟล์
-import json,sys,urllib.request
+import json,os,sys,urllib.request
 from playwright.sync_api import sync_playwright as P
 U='http://localhost:8123';O='/tmp/shots/';fails=[]
 def ok(n,c):
@@ -21,7 +21,7 @@ def synced(p):until(p,'Sync.left()===0');p.wait_for_timeout(500)
 def go(p,x):p.evaluate(f"X.go('{x}')")
 def main(p):return p.inner_text('#main')
 with P() as pw:
-    b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
+    b=pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'))
     ph=dict(viewport={'width':402,'height':874},device_scale_factor=2,is_mobile=True,has_touch=True,locale='th-TH',timezone_id='Asia/Bangkok')
     c1=b.new_context(**ph);a=c1.new_page();a.goto(U);a.wait_for_selector('form');a.screenshot(path=O+'login.png');a.close()
     a=signup(c1,'tree@x.co','Tree');a.wait_for_timeout(400);a.screenshot(path=O+'home0.png')
@@ -73,7 +73,7 @@ with P() as pw:
     ok('ออฟไลน์ขึ้นระบบครั้งเดียว',d.evaluate("S.E.filter(e=>e.amt===80).length")==1)
     go(d,'plan');d.click('[data-a=pv][data-v=y]');d.wait_for_timeout(200);i=d.locator('input[data-c=go]').first;d.locator('input[data-c=go]:not([disabled])').first.fill('1800');d.keyboard.press('Tab');d.screenshot(path=O+'plan.png');synced(d)
     a.evaluate('Sync.now()');a.wait_for_timeout(600);ok('แก้งบบนคอม ขึ้นบน iPhone',a.evaluate("P('go',mi(S.today))")==1800)
-    go(d,'home');ok('รวมหน้าแรกกับ Dashboard',d.locator('#side [data-v=dash]').count()==0 and all(x in d.inner_text('#main') for x in('ภาพรวม','งบเทียบใช้จริง','ใช้มากสุด')) and d.locator('.per').count()==1);d.click('[data-a=shift][data-v="-1"]');ok('ย้อนเดือนในภาพรวมได้',d.evaluate("U.p.home.k+U.p.home.o")=='month-1');d.click('[data-a=per][data-v=year]');ok('ดูทั้งปีได้',d.evaluate("U.p.home.k")=='year');d.click('[data-a=per][data-v=month]');go(d,'home');d.wait_for_timeout(200);d.screenshot(path=O+'deskhome.png')
+    go(d,'home');ok('รายจ่ายของบ้านและกองกลางถูกเอาออกแล้ว','ของบ้าน' not in d.inner_text('body') and 'กองกลาง' not in d.inner_text('body'));ok('รวมหน้าแรกกับ Dashboard',d.locator('#side [data-v=dash]').count()==0 and all(x in d.inner_text('#main') for x in('ภาพรวม','งบเทียบใช้จริง','ใช้มากสุด')) and d.locator('.per').count()==1);d.click('[data-a=shift][data-v="-1"]');ok('ย้อนเดือนในภาพรวมได้',d.evaluate("U.p.home.k+U.p.home.o")=='month-1');d.click('[data-a=per][data-v=year]');ok('ดูทั้งปีได้',d.evaluate("U.p.home.k")=='year');d.click('[data-a=per][data-v=month]');go(d,'home');d.wait_for_timeout(200);d.screenshot(path=O+'deskhome.png')
     RW="canon([...Sync.rows()].filter(([k])=>/^(ast|debt|nw)/.test(k)).sort())"
     d.evaluate("U.open=Date.now()+3e5;Sync.now()");d.wait_for_timeout(800);go(d,'worth');ok('คอมได้ทรัพย์สินหนี้สินครบ',d.evaluate(RW)==a.evaluate(RW) and d.evaluate('S.ast.length+S.debt.length')==3 and d.evaluate(W)==a.evaluate(W));d.wait_for_timeout(200);d.screenshot(path=O+'worth.png')
     for i,k in(('ast','ast'),('debt','debt'),('debt','debt')):d.click(f'#main .row[data-a={i}]');d.click(f'[data-a=wdel]')
@@ -114,9 +114,9 @@ with P() as pw:
     ok('รายเดือนไม่ล้นจอ',a.evaluate("[...document.querySelectorAll('#mp *')].every(e=>e.getBoundingClientRect().right<=innerWidth+1)"));a.click('[data-a=bp][data-v="0"]');synced(a);d.evaluate("U.pm=null;U.pv='y'")
     # คิดจากรายได้ของเดือน ไม่ใช่เงินในบัญชี + สรุปผลสิ้นเดือน
     T="(fn)=>{const k=JSON.stringify(S),t=S.today;try{return eval('('+fn+')')()}finally{S=JSON.parse(k);S.today=t}}"
-    x=a.evaluate(T,"()=>{const m=mi(S.today);S.E=[];S.inc=S.inc.map(()=>0);S.ip={};for(const k in S.plan)S.plan[k]=S.plan[k].map(()=>0);const o=ipO('i-sal');o.v[m]=20000;o.sso[m]=750;const q=ipO('i-free');q.v[m]=5000;const c=(n,p)=>S.plan[n][m]=p;c('util',3000);c('food',4000);c('efund',2000);const a0=calc().Vi;acc('sav').base=999999;const a1=calc().Vi;add({t:'i',who:'me',n:S.today,m,name:'s',cat:'i-sal',amt:19000,acct:'cash'});const a2=incB(m),a3=calc().Vi;add({t:'x',who:'me',n:S.today,name:'f',cat:'food',amt:5200,acct:'cash'});add({t:'x',who:'me',n:S.today,name:'u',cat:'util',amt:2500,acct:'cash'});const z=sumM(m);S.today=first(m+1);const y=sumM(m);return[a0,a1,a2,a3,z.B,z.use,z.over.map(v=>v.c.id),z.left,y.I]}")
+    x=a.evaluate(T,"()=>{const m=mi(S.today);S.E=[];S.inc=S.inc.map(()=>0);S.ip={};for(const k in S.plan)S.plan[k]=S.plan[k].map(()=>0);const o=ipO('i-sal');o.v[m]=20000;o.sso[m]=750;const q=ipO('i-free');q.v[m]=5000;const c=(n,p)=>S.plan[n][m]=p;c('util',3000);c('food',4000);c('efund',2000);const a0=calc().Vi;acc('sav').base=999999;const a1=calc().Vi;add({t:'i',n:S.today,m,name:'s',cat:'i-sal',amt:19000,acct:'cash'});const a2=incB(m),a3=calc().Vi;add({t:'x',n:S.today,name:'f',cat:'food',amt:5200,acct:'cash'});add({t:'x',n:S.today,name:'u',cat:'util',amt:2500,acct:'cash'});const z=sumM(m);S.today=first(m+1);const y=sumM(m);return[a0,a1,a2,a3,z.B,z.use,z.over.map(v=>v.c.id),z.left,y.I]}")
     ok('คิดจากรายได้เดือนนั้น ไม่ใช้ยอดบัญชี',x[:2]==[14250,14250]);ok('รับจริงแทนที่คาดเฉพาะแหล่งนั้น',x[2:4]==[19000,14000]);ok('สรุปเทียบงบถูก',x[4:8]==[7000,7700,['food'],19000-7700]);ok('เดือนที่ผ่านแล้วใช้รายรับจริง',x[8]==19000)
-    Z="()=>{const m=mi(S.today);S.E=[];S.inc=S.inc.map(()=>0);S.ip={};for(const k in S.plan)S.plan[k]=S.plan[k].map(()=>0);S.acc=S.acc.filter(a=>a.id==='cash'||a.id==='sav');acc('sav').base=9000;const B=(id,r,base)=>S.acc.push({id,k:'bank',name:id,r,base,chk:S.today}),inc=v=>ipO('i-sal').v[m]=v,c=(n,p)=>S.plan[n][m]=p,x=(cat,amt,o)=>add({t:'x',who:'me',n:S.today,name:cat,cat,amt,acct:'cash',...o}),mv=(acct,to,amt)=>add({t:'t',who:'me',n:S.today,name:'mv',amt,acct,to}),o=[],q=(...k)=>{const s=sumM(m);o.push(k.length>1?k.map(i=>s[i]):s[k[0]])};inc(20000);%s;return o}"
+    Z="()=>{const m=mi(S.today);S.E=[];S.inc=S.inc.map(()=>0);S.ip={};for(const k in S.plan)S.plan[k]=S.plan[k].map(()=>0);S.acc=S.acc.filter(a=>a.id==='cash'||a.id==='sav');acc('sav').base=9000;const B=(id,r,base)=>S.acc.push({id,k:'bank',name:id,r,base,chk:S.today}),inc=v=>ipO('i-sal').v[m]=v,c=(n,p)=>S.plan[n][m]=p,x=(cat,amt,o)=>add({t:'x',n:S.today,name:cat,cat,amt,acct:'cash',...o}),mv=(acct,to,amt)=>add({t:'t',n:S.today,name:'mv',amt,acct,to}),o=[],q=(...k)=>{const s=sumM(m);o.push(k.length>1?k.map(i=>s[i]):s[k[0]])};inc(20000);%s;return o}"
     z=lambda js:a.evaluate(T,Z%js)
     ok('ใช้ได้ไม่เกินงบแปรผัน และไม่เกินรายได้',z("o.push(calc().V);c('food',3000);o.push(calc().V,free(m));inc(1000);o.push(calc().V)")==[20000,3000,17000,1000])
     ok('กติกา 1 จำเป็นไม่กลบแปรผัน',z("c('rent',5000);c('food',1000);x('rent',4000);x('food',1800);q('ov','nd','vd')")==[[800,0,800]])
@@ -141,32 +141,22 @@ with P() as pw:
     d.evaluate("(()=>{const k=Object.keys(localStorage).find(k=>/^jod-[0-9a-f]{8}-/.test(k)),x=JSON.parse(localStorage[k]);delete x.S.ip;delete x.D.v;x.S.E.forEach(e=>delete e.ded);window.onbeforeunload=null;sessionStorage.z=JSON.stringify([k,x])})()");d.evaluate("(()=>{const[k,x]=JSON.parse(sessionStorage.z);localStorage[k]=JSON.stringify(x);location.reload()})()");d.wait_for_selector('#main h1');d.wait_for_timeout(1500)
     ok('อัปเดตจากเวอร์ชันเก่าแล้วได้ครบ',d.evaluate(f"[incP({m0}+1),Math.max(...S.E.map(dedS))]")==[47950,300]);synced(d);a.evaluate("Sync.now()");a.wait_for_timeout(500);ok('ไม่ทับข้อมูลเดิม',a.evaluate(f"[incP({m0}+1),Math.max(...S.E.map(dedS))]")==[47950,300]);a.evaluate("X.del(S.E.find(e=>e.ded).id)");a.evaluate(f"S.ip['i-free'].v[{m0}]=0;S.ip['i-free'].tax[{m0}]=0;save()");synced(a);d.evaluate("U.pv='y'")
     # คนที่ 2
-    c3=b.new_context(**ph);q=signup(c3,'pair@x.co','แพร',a.evaluate("JodApi.rpc('jod_signup_code',{make:true}).then(r=>r.code)"));go(a,'set');a.click('[data-a=hcode]');a.wait_for_selector('#main b[style*=letter]');code=a.inner_text('#main b[style*=letter]')
+    c3=b.new_context(**ph);q=signup(c3,'pair@x.co','แพร',a.evaluate("JodApi.rpc('jod_signup_code',{make:true}).then(r=>r.code)"));go(a,'set')
     a.screenshot(path=O+'set.png',full_page=True)
-    go(q,'set');q.fill('#hj','ZZZZZZZZ');q.click('[data-a=hjoin]');q.wait_for_timeout(700);ok('รหัสผิดบอกได้','รหัสไม่ถูกต้อง' in q.inner_text('#toast'))
-    q.fill('#hj',code.lower());q.click('[data-a=hjoin]');until(q,"S.hh?.partner==='Tree'")
-    ok('ไม่เห็นรายการส่วนตัวของอีกคน',q.evaluate("S.E.filter(e=>e.who==='b').length")==0)
-    a.evaluate('Sync.now()');a.wait_for_timeout(500);ok('เห็นชื่ออีกคน',a.evaluate('him()')=='แพร')
-    a.evaluate("X.new('voice')");a.fill('#say','น้ำยาซักผ้า 189 กองกลาง');a.click('#fields .btn');synced(a);q.evaluate('Sync.now()');q.wait_for_timeout(500)
-    ok('กองกลางตรงกันทั้งสองคน',q.evaluate("bal(acc('pot'))")==-189==a.evaluate("bal(acc('pot'))") and q.evaluate("S.E.filter(e=>e.who==='b').length")==1)
-    q.evaluate("U.p.home.k='month';U.who='home'");go(q,'home');q.wait_for_timeout(200);q.screenshot(path=O+'homedash.png')
-    q.evaluate("U.open=Date.now()+3e5;X.go('acct');X.acc('pot')");q.fill('#a-b','5000');q.click('[data-a=asave]');q.wait_for_timeout(800);a.evaluate('Sync.now()');a.wait_for_timeout(500);ok('ปรับกองกลางแล้วตรงกัน',a.evaluate("bal(acc('pot'))")==5000)
-    # XSS จากอีกคน
-    a.evaluate("X.close();add({t:'x',who:'me',n:S.today,name:'<img src=x onerror=window.pwn=1>',cat:'hse',amt:1,acct:'pot',home:1});save()");synced(a);q.evaluate('Sync.now()');q.wait_for_timeout(500);q.evaluate("X.close();U.who='home'");go(q,'home');q.wait_for_timeout(300);ok('ชื่อรายการแปลกๆ ไม่รันโค้ด',q.evaluate('window.pwn')is None and '<img' in main(q))
+    ok('คนที่ 2 ไม่เห็นข้อมูลของคนแรก',q.evaluate("S.E.length")==0 and q.evaluate("S.acc.length")==2)
+    # ชื่อที่ผู้ใช้พิมพ์ต้องไม่รันเป็นโค้ด
+    a.evaluate("X.close();add({id:'xss',t:'x',n:S.today,name:'<img src=x onerror=window.pwn=1>',cat:'hse',amt:1,acct:'cash'});save()");go(a,'home');a.wait_for_timeout(300);ok('ชื่อรายการแปลกๆ ไม่รันโค้ด',a.evaluate('window.pwn')is None and '<img' in main(a));a.evaluate("X.del('xss')")
     # โทเคนหมดอายุ
-    urllib.request.urlopen(U+'/test/expire');a.evaluate("X.close();add({t:'x',who:'me',n:S.today,name:'หลังโทเคนหมด',cat:'food',amt:7,acct:'cash'});save()");synced(a);ok('ต่ออายุล็อกอินเอง',a.evaluate("!!JodApi.session"))
+    urllib.request.urlopen(U+'/test/expire');a.evaluate("X.close();add({t:'x',n:S.today,name:'หลังโทเคนหมด',cat:'food',amt:7,acct:'cash'});save()");synced(a);ok('ต่ออายุล็อกอินเอง',a.evaluate("!!JodApi.session"))
     # สำรอง กู้คืน
-    B=a.evaluate("JSON.stringify({jod:1,rows:Object.fromEntries(Sync.rows())})");open('/tmp/bk.json','w').write(B);n=a.evaluate("S.E.filter(e=>e.who==='me').length")
-    a.evaluate("S.E=S.E.filter(e=>e.who!=='me');save()");synced(a);a.on('dialog',lambda x:x.accept());go(a,'set');a.set_input_files('#bkf','/tmp/bk.json');a.wait_for_timeout(500);synced(a);ok('กู้คืนจากไฟล์',a.evaluate("S.E.filter(e=>e.who==='me').length")==n)
-    d.evaluate('Sync.now()');d.wait_for_timeout(600);ok('เครื่องอื่นได้ข้อมูลที่กู้คืน',d.evaluate("S.E.filter(e=>e.who==='me').length")==n)
+    B=a.evaluate("JSON.stringify({jod:1,rows:Object.fromEntries(Sync.rows())})");open('/tmp/bk.json','w').write(B);n=a.evaluate("S.E.length")
+    a.evaluate("S.E=[];save()");synced(a);a.on('dialog',lambda x:x.accept());go(a,'set');a.set_input_files('#bkf','/tmp/bk.json');a.wait_for_timeout(500);synced(a);ok('กู้คืนจากไฟล์',a.evaluate("S.E.length")==n)
+    d.evaluate('Sync.now()');d.wait_for_timeout(600);ok('เครื่องอื่นได้ข้อมูลที่กู้คืน',d.evaluate("S.E.length")==n)
     # ลิงก์ Siri
     a.goto(U+'/?say=%E0%B8%82%E0%B9%89%E0%B8%B2%E0%B8%A7%2055%20%E0%B9%80%E0%B8%87%E0%B8%B4%E0%B8%99%E0%B8%AA%E0%B8%94');a.wait_for_selector('#say');ok('ลิงก์ Siri เติมให้ รอกดบันทึก',a.input_value('#say')=='ข้าว 55 เงินสด' and a.evaluate('U.d.amt')==55 and a.evaluate("U.d.acct")=='cash' and '?' not in a.url)
     a.evaluate('X.close()')
     # ยืนยันตัวด้วยรหัสผ่านเมื่อไม่มี Face ID
     go(a,'acct');a.click('[data-a=face]');a.wait_for_selector('#pw');a.fill('#pw [type=password]','longpass99');a.click('#pw .btn');a.wait_for_timeout(400);ok('ยืนยันแล้วเห็นยอด','กสิกร' in main(a))
-    # เลิกเชื่อม
-    q.on('dialog',lambda x:x.accept());go(q,'set');q.click('[data-a=hleave]');q.wait_for_timeout(1200);ok('เลิกเชื่อมแล้วไม่เห็นของอีกคน',q.evaluate("S.E.filter(e=>e.who==='b').length+(acc('pot')?1:0)")==0)
-    go(q,'list')
     # ทุกหน้าไม่ล้นจอ
     for p,n in((a,'มือถือ'),(d,'คอม')):
         for v in('home','list','budget','acct','worth','set','plan'):

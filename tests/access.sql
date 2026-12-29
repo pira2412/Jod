@@ -9,10 +9,9 @@ select jod_enter()='ok' and jod_enter()='ok' ok \gset
 select jod_signup_code(true)->>'code' sc \gset
 set request.uid='00000000-0000-0000-0000-00000000000b';
 \set ON_ERROR_STOP 0
-\echo expect 3 member errors:
+\echo expect 2 member errors:
 select jod_push('[{"key":"e:1","ts":5,"data":{"t":"x","d":"2026-12-27","amt":1}}]');
 select jod_set_name('x');
-select jod_household_code();
 \set ON_ERROR_STOP 1
 select jod_enter()='need' and jod_enter('WRONGXXX')='bad' and jod_signup_code(true) is null and jod_enter(lower(:'sc'))='ok' and jod_enter()='ok' and jod_signup_code(true) is null ok \gset
 \if :ok \else \echo FAIL code
@@ -38,7 +37,7 @@ select jod_enter(:'sc')='full' and jod_enter()='need' ok \gset
 \if :ok \else \echo FAIL max 5
 \endif
 set request.uid='00000000-0000-0000-0000-00000000000a';
-select jod_push('[{"key":"e:1","ts":5,"data":{"t":"x","d":"2026-12-27","amt":65,"name":"secret","acct":"kb"}},{"key":"e:2","ts":5,"data":{"t":"x","d":"2026-12-27","amt":100,"home":1,"name":"soap","acct":"kb","note":"hush"}},{"key":"e:3","ts":5,"data":{"t":"x","d":"2026-12-27","amt":-1}},{"key":"zz:1","ts":1,"data":{}}]') r \gset
+select jod_push('[{"key":"e:1","ts":5,"data":{"t":"x","d":"2026-12-27","amt":65,"name":"secret","acct":"kb"}},{"key":"e:2","ts":5,"data":{"t":"x","d":"2026-12-27","amt":100,"name":"soap","acct":"kb","note":"hush"}},{"key":"e:3","ts":5,"data":{"t":"x","d":"2026-12-27","amt":-1}},{"key":"zz:1","ts":1,"data":{}}]') r \gset
 select :'r'::jsonb->'rejected'='["e:3","zz:1"]' ok \gset
 \if :ok \else \echo FAIL reject
 \endif
@@ -46,33 +45,17 @@ select jod_push('[{"key":"e:1","ts":4,"data":{"t":"x","d":"2026-12-27","amt":999
 select data->>'amt'='65' ok from jod_records where key='e:1' \gset
 \if :ok \else \echo FAIL lww
 \endif
-select jod_household_code() code \gset
 set request.uid='00000000-0000-0000-0000-00000000000b';
 select count(*)=0 ok from jod_records \gset
 \if :ok \else \echo FAIL rls
 \endif
-select jod_household_join('WRONGXXX')=false and jod_household_join(lower(:'code')) ok \gset
-\if :ok \else \echo FAIL join
-\endif
-select jod_pull(0) p \gset
-select jsonb_array_length(:'p'::jsonb->'partner')=1 and :'p' not like '%secret%' and :'p' not like '%hush%' and :'p' not like '%"kb"%' ok \gset
-\if :ok \else \echo FAIL partner privacy
-\endif
--- เปลี่ยนเป็นส่วนตัวแล้ว อีกคนต้องไม่เห็นอีก
-set request.uid='00000000-0000-0000-0000-00000000000a';
-select jod_push('[{"key":"e:2","ts":6,"data":{"t":"x","d":"2026-12-27","amt":100,"name":"soap2","acct":"kb"}}]');
-set request.uid='00000000-0000-0000-0000-00000000000b';
-select (jod_pull(0)->'partner'->0->>'deleted')::bool and jod_pull(0)::text not like '%soap2%' ok \gset
-\if :ok \else \echo FAIL unshare
-\endif
-set request.uid='00000000-0000-0000-0000-00000000000c';
-select jod_household_join(:'code')=false and jod_pull(0)->'partner'='[]' ok \gset
-\if :ok \else \echo FAIL third person
+select jod_pull(0)->'mine'='[]' ok \gset
+\if :ok \else \echo FAIL pull sees others
 \endif
 \set ON_ERROR_STOP 0
 \echo expect 4 permission errors:
 insert into jod_records(owner,key,kind,ts,rev) values('00000000-0000-0000-0000-00000000000c','x','e',1,1);
-select * from jod_households;
+select * from jod_members;
 reset role; set role anon;
 select jod_pull(0);
 select * from jod_records;
