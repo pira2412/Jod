@@ -116,6 +116,18 @@ T('บิลที่จ่ายแล้วแก้เป็นรายร�
 T('ลบการเบิกที่ใช้ไปเดือนก่อน บอกเดือนถูก',()=>{D({t:'t',acct:'trp',to:'kb',amt:3000});X.ok();const w=S.E.at(-1).id;D({t:'x',cat:'fun',amt:3000,acct:'kb',pot:'goal'});X.ok();const t0=S.today;S.today=first(m+1);X.del(w);const w1=U.sheet?.w;X.del(w);S.today=t0;return{w1}},{w1:'เงินของ '+mL(m),av:b0.av-3000,all:b0.all-3000,kb:b0.kb-3000});
 T('จ่ายจากบัญชีเก็บเกินยอด เตือนก่อนหนึ่งครั้ง',()=>{const n=S.E.length;D({t:'x',cat:'fun',amt:27000,acct:'trp',pot:'goal'});X.ok();const a=S.E.length-n;X.ok();return{a,t:S.E.length>n}},{a:0,t:true,av:b0.av-2000,all:b0.all-27000,kb:b0.kb-2000,trp:0,goal:0});
 T('ซิงก์เข้ามา ไม่ปิดแผ่นที่ยังใช้ได้ ปิดเฉพาะที่ถูกลบ',()=>{const r=[];X.ask('ip:i-sal');goneX();r.push(U.sheet?.k);X.cat('food');goneX();r.push(U.sheet?.k);X.new('key');goneX();r.push(U.sheet?.k);sheet('cat',{c:'หายไป'});goneX();r.push(U.sheet?.k||'');return{r:r.join()}},{r:'del,cat,entry,'});
+const PAY=(pd,pn,day,mo=0,o={})=>{const c=S.icats.find(c=>c.id==='i-sal');if(pd)c.pd=pd;if(pn)c.pn=pn;S.E=S.E.filter(e=>e.t!=='i');for(const x of o.had||[])add({t:'i',n:first(m+x[0])+x[1]-1,m:x[2],name:'เงินเดือน',cat:'i-sal',amt:x[3]||45000,acct:'kb'});S.today=first(m+mo)+day-1;D({t:'i',cat:'i-sal',amt:o.amt||45000,name:o.name||'',acct:'kb'});return autoN(U.d)};
+const P1=(nm,fn,w)=>T(nm,()=>{const t0=S.today,r=fn();S=JSON.parse(base);return{r:JSON.stringify(r)}},{r:JSON.stringify(w)});
+P1('เงินออกวันที่ 1 แต่มา 30 = ของเดือนหน้า',()=>[PAY(1,0,30),PAY(1,0,28),PAY(1,0,1,1),PAY(1,0,3,1)],[1,1,0,0]);
+P1('เงินออกสิ้นเดือน มาช้าวันที่ 2 = ของเดือนก่อน',()=>[PAY(31,0,2,1),PAY(31,0,28)],[-1,0]);
+P1('ออก 25 ใช้เป็นเงินเดือนถัดไป',()=>[PAY(25,1,25),PAY(25,1,23),PAY(25,1,2,1)],[1,1,0]);
+P1('ห่างวันปกติเกิน 10 วัน หรือโบนัส ไม่เลื่อน',()=>[PAY(1,0,15),PAY(1,0,20),PAY(1,0,30,0,{name:'โบนัส'})],[0,0,0]);
+P1('ไม่ได้ตั้งวัน ดูจากครั้งก่อน',()=>[PAY(0,0,30,0,{had:[[0,1,0]]}),PAY(0,0,30,1,{had:[[0,30,1]]}),PAY(0,0,30)],[1,1,0]);
+P1('งวดนั้นรับครบแล้ว เงินเพิ่มเป็นของเดือนที่เข้า จ่ายสองงวดยังเลื่อน',()=>[PAY(1,0,30,0,{had:[[0,29,1]]}),PAY(1,0,30,0,{had:[[0,29,1,20000]],amt:25000})],[0,1]);
+P1('บันทึกแล้วเดือนนี้ไม่เปลี่ยน เดือนหน้านับ และแก้กลับได้',()=>{PAY(1,0,30,0,{had:[[0,1,0]]});const a=[income(m),income(m+1)];X.ok();const e=S.E.at(-1),b=[income(m)-a[0],income(m+1)-a[1]];X.edit(e.id);const k=nxM();X.dn(0);X.ok();return[b,k,income(m)-a[0],income(m+1)-a[1]]},[[0,45000],1,45000,0]);
+P1('เปลี่ยนวันที่หรือเลือกเดือนเอง',()=>{PAY(1,0,30);X.dn(0);const a=nxM();X.dd(-1);return[a,nxM()]},[0,0]);
+P1('เตือนรอเงินเข้า ตั้งแต่ 5 วันก่อนถึง 15 วันหลัง จดแล้วหาย',()=>{const c=S.icats.find(c=>c.id==='i-sal');c.pd=1;const g=(mo,d)=>{S.today=first(m+mo)+d-1;return waitI().map(x=>x.t-m).join()};S.E=S.E.filter(e=>e.t!=='i');add({t:'i',n:first(m),m,name:'x',cat:'i-sal',amt:45000,acct:'kb'});const r=[g(0,20),g(0,28),g(1,10),g(1,20)];S.today=first(m)+29;X.inget('i-sal:'+(m+1));X.ok();return[...r,g(0,30),g(1,1),S.E.at(-1).m-m]},['','1','1','','','',1]);
+P1('ตั้งวันเงินออกจากหน้าแหล่งรายรับ และซิงก์ไปด้วย',()=>{X.ip('i-sal');q('#i-pd').value='25';q('#i-pn').value='1';X.ipsave();const c=S.icats.find(c=>c.id==='i-sal'),d=Sync.rows().get('icat:i-sal');return[c.pd,c.pn,d.pd,d.pn]},[25,1,25,1]);
 T('พูดสองยอด เตือน',()=>({a:parse('กาแฟ 65 ข้าว 50').two,b:parse('ข้าวผัดหกสิบ กาแฟห้าสิบ').two,c:parse('ข้าว 2 จาน 120').two}),{a:1,b:1,c:0});
 '''
 TAIL="S=JSON.parse(base);U.sheet=null;U.open=Infinity;save();render();return out}"
