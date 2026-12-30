@@ -88,8 +88,8 @@ input[readonly]{user-select:all;-webkit-user-select:all}button:disabled{opacity:
 #main>#nw{margin-bottom:26px}
 .desk .top2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 28px;align-items:start}.desk .top2.one{grid-template-columns:minmax(0,640px)}
 /* การ์ดวันนี้ใช้ได้อีก: ตัวเลขหลักบนพื้นเหลือง ตัวเลขรองในช่องขาว */
-.today{padding:20px 18px 18px;--w:#fff;--wm:#6d6a60}.hh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 6px}.hh h2{font-size:18px}.hp{background:var(--w);border-radius:14px;padding:3px 12px;font-size:13.5px;white-space:nowrap}.today .big{font-size:76px;padding:0 6px}.today .big.lg{font-size:58px}.today .bar{height:12px;background:var(--w);margin:10px 6px 8px}.today .bar.ov i{background:#a53d0d}.hu{padding:0 6px;font-size:14.5px}.hu b{font-weight:600}
-.ht{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.ht>div{background:var(--w);border-radius:20px;padding:12px 16px 13px}.ht small{display:block;color:var(--wm);font-size:14px}.ht b{display:block;font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;white-space:nowrap}.ht b.sm{font-size:22px;line-height:1.53}.today .neg{color:#a53d0d}
+.today{padding:20px 18px 18px;--w:#fff;--wm:#6d6a60}.hh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 6px}.hh h2{font-size:18px}.hp{background:var(--w);border-radius:14px;padding:3px 12px;font-size:13.5px;white-space:nowrap}.today .big{font-size:76px;padding:0 6px}.today .big.lg{font-size:58px}.today .bar{height:12px;background:var(--w);margin:10px 6px 8px}.today .bar.ov i{background:#a53d0d}.hu{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:0 6px;font-size:14.5px}.hu b{font-weight:600}
+.ht{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.ht>*{text-align:left;color:inherit;background:var(--w);border-radius:20px;padding:12px 16px 13px}.ht small{display:block;color:var(--wm);font-size:14px}.ht b{display:block;font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;white-space:nowrap}.ht b.sm{font-size:22px;line-height:1.53}.today .neg{color:#a53d0d}
 .hl{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 6px;font-size:14.5px}.ht+.hl{margin-top:10px}.hl span{flex:1;line-height:1.4}.hl b{font-weight:600;font-size:16px}.hl button{background:var(--w);border-radius:18px;min-height:36px;padding:0 15px;font-weight:600;flex:none}
 .vd{padding:12px 16px;border-radius:16px;background:var(--soft);margin-bottom:12px}.vd b{font-size:20px}.vd small{display:block}.vd.ok{background:var(--pale)}.vd.bad{color:var(--overink)}.ms{display:flex;justify-content:space-between;gap:12px;padding:6px 0}.ms small{display:block}.ms.t{border-top:1px solid var(--line);margin-top:6px;padding-top:12px;font-weight:600}.ms .neg{color:var(--overink)}
 .rl{display:inline-block;padding:0 9px;border-radius:10px;background:var(--pale);color:var(--ink);font-weight:500}.vd small.wn{color:var(--overink);font-weight:500}.ms>b{white-space:nowrap}
@@ -100,7 +100,7 @@ input[readonly]{user-select:all;-webkit-user-select:all}button:disabled{opacity:
 .pills .dash{background:none;border:1.5px dashed var(--mut);color:var(--mut)}.sn{display:flex;gap:8px}.sn input{flex:1}.sn .btn{flex:none;min-height:48px}
 /* แผ่นจด เรียงตามความสำคัญ: 1 ยอดและชื่อ 2 หมวด 3 บันทึก 4 บัญชี วันที่ และตัวเลือกอื่น สีเหลืองใช้กับหมวดและปุ่มบันทึกเท่านั้น */
 .en{gap:8px}.phone .en{padding-top:12px}.en #fields{gap:10px}
-.en .top .seg{background:none;padding:0;gap:4px}.en .seg button{flex:none;min-height:40px;padding:0 14px;font-size:15.5px;color:var(--mut)}.en .seg [aria-pressed=true]{background:var(--soft);color:var(--ink);font-weight:600}
+.en .top .seg{background:none;padding:0;gap:4px;justify-content:center;margin-left:54px}.en .seg button{flex:none;min-height:44px;border-radius:22px;padding:0 clamp(8px,6vw - 10px,20px);font-size:18px;color:var(--mut)}.en .seg [aria-pressed=true]{background:var(--soft);color:var(--ink);font-weight:600}
 .en .aw{min-height:0}.en .amt{font-size:66px;line-height:1.02}.amt.z{color:var(--mut);opacity:.45}
 .nm{text-align:center;font-size:18px;min-height:42px;padding:0 8px;background:none;border-radius:0;border-bottom:1.5px solid var(--line);width:72%;margin:0 auto 4px}.nm:focus,.nm:focus-visible{outline:none;box-shadow:none;border-color:transparent transparent var(--ink)}.nm::placeholder{color:var(--mut)}
 .en .tys button{min-height:38px;font-size:14.5px}.en .cg .ic{width:48px;height:48px}.en .cg.fix{min-height:148px}
@@ -108,3 +108,14 @@ input[readonly]{user-select:all;-webkit-user-select:all}button:disabled{opacity:
 .en .day{height:40px}.en .day button{height:40px;width:36px}.en .day label{height:40px;font-size:14.5px}.en .un{min-height:40px;padding:0 13px;border:0;background:var(--soft)}.en .un[aria-pressed=true]{border:0;background:var(--card);box-shadow:inset 0 0 0 1.75px var(--ink);color:var(--ink)}.en .opt .ib{width:40px;height:40px;min-height:0}
 .en .keys button:not(.save){background:none;font-size:25px;min-height:46px}.en .keys button:not(.save):active{background:var(--soft)}.en .keys .save{font-size:19px}
 .en #fields .amt{line-height:1.2}.en .keys{position:sticky;bottom:0;background:var(--card);box-shadow:0 40px 0 var(--card);z-index:1}
+
+/* แผ่นที่มีแป้นตัวเลข แบ่งสองส่วน: บนคือวันที่ หมวด บัญชี ล่างคือชื่อ ยอดเงิน และแป้น */
+.eq #fields{display:contents}.eq>*,.eq #fields>*{order:3;flex:none}.eq>.top{order:0}.eq #fields>.opt{order:1;margin-bottom:4px}.eq #fields>.more{order:2}.eq>.nm{order:4;width:100%;margin:auto 0 -8px;background:var(--card)}.eq>.aw{order:5;position:sticky;bottom:205px;z-index:1;background:var(--card);margin-bottom:-8px;padding:6px 0 8px}.eq>.keys{order:6}
+@media (min-height:700px){.eq>.nm{position:sticky;bottom:285px;z-index:1}}
+/* จ่าย รับ ย้ายเงิน สูงเท่ากัน วันที่และแป้นตัวเลขอยู่ที่เดิมทุกแท็บ */
+.en.eq{height:820px;display:flex;flex-direction:column}.eq #fields>.two{grid-template-columns:minmax(0,1fr);gap:12px}.eq #fields>.two select{min-height:52px}
+/* เงินเก็บ */
+.ht small{display:flex;align-items:center;justify-content:space-between}.ht small i{font-size:16px}.kl{background:var(--w);border-radius:20px;margin-top:10px;padding:6px 8px 6px 16px}.kl button{background:var(--on);color:#fff}.pr small{font-weight:400;color:var(--mut)}.kp small{display:block}
+.eq>.keys{box-shadow:0 40px 0 var(--card),20px 0 0 var(--card)}.eq>.aw,.eq>.nm{box-shadow:20px 0 0 var(--card)}
+.kg{color:var(--mut);font-size:14.5px;padding:10px 0 0}.kg b{font-weight:600}
+.hero .wy{display:block;margin:6px 6px 10px;font-size:14px;color:inherit;opacity:1}

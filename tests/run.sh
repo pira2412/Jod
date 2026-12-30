@@ -14,7 +14,7 @@ bad=0
 echo '== สิทธิ์ข้อมูล'
 fresh jod_test_access; out=$(psql -X -d jod_test_access -f tests/access.sql 2>&1)
 if grep -q FAIL <<<"$out" || [ "$(grep -c 'ERROR:' <<<"$out")" != 6 ]; then echo "$out"; bad=1; else echo ผ่าน; fi
-for t in e2e bugs; do
+for t in e2e bugs pots; do
   echo "== $t"; fresh jod_test_$t; : >"$W/$t.log"
   (cd "$W" && exec node "$R/tests/server.mjs" jod_test_$t >"$W/$t.log" 2>&1) & SRV=$!
   for i in {1..50}; do grep -q '^up' "$W/$t.log" && break; sleep .1; done

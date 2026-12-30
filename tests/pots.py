@@ -1,0 +1,212 @@
+# เงินเก็บแต่ละก้อน บัญชีที่ลิงก์ และการอ่านประโยค (30 ธ.ค. 2026) ใช้เซิร์ฟเวอร์เดียวกับ e2e.py
+# กฎที่ต้องจริงเสมอ: ยอดทุกก้อนรวม = ยอดบัญชีเก็บ, เงินในบัญชีใช้จ่าย − ที่เบิกไว้ − ใช้ได้เดือนนี้ = คงที่, ลบรายการแล้วทุกยอดกลับที่เดิม
+import os,sys
+from playwright.sync_api import sync_playwright as P
+U='http://localhost:8123';fails=[]
+SEED=r'''()=>{const m=mi(S.today),d=dt(S.today).getDate(),R=(c,v)=>S.plan[c]=S.plan[c].map(()=>v),x=(ago,name,cat,amt,acct='kb',sub)=>{if(ago<d)add({t:'x',n:S.today-ago,name,cat,amt,acct,...(sub?{sub}:{})})},sb=(c,name,b)=>{const s=addSub(cat(c),name);if(b)setSubB(cat(c),s,b);return s.id};
+ S.hideSteps=1;S.acc=[{id:'kb',k:'bank',name:'กสิกร',r:'use',base:32000,chk:first(m)-1},{id:'cash',k:'bank',name:'เงินสด',r:'use',base:3000,chk:first(m)-1},{id:'ktc',k:'card',name:'บัตร KTC',lim:60000,base:0,cut:25,due:10,chk:first(m)-1},{id:'rsv',k:'bank',name:'บัญชีสำรอง',r:'res',base:10000,chk:first(m)-1},{id:'sav',k:'bank',name:'ออมสิน',r:'sav',base:60000,chk:first(m)-1},{id:'trp',k:'bank',name:'กรุงไทย',r:'sav',base:25000,chk:first(m)-1}];
+ ipO('i-sal').v=ipO('i-sal').v.map(()=>45000);R('food',9000);R('cafe',2000);R('go',3000);R('hse',2000);R('shop',2000);R('fun',1500);R('fix',2000);R('efund',3000);cat('goal').name='ไปเที่ยว';cat('goal').ico='plane';cat('goal').pa='trp';R('fund',3000);
+ const sn=sb('food','ขนม',1000),dr=sb('food','น้ำอัดลม'),rc=(id,name,amt,cat,day,o)=>{const r={id,name,amt,cat,acct:'kb',day,every:1,next:m,from:m,done:[],...o};S.rec.push(r);linkSub(r)};
+ rc('d1','ค่าห้อง',9000,'rent',1);rc('d2','ค่าไฟ',1400,'rent',28);rc('d3','ค่าน้ำ',250,'rent',28);rc('d4','iPhone',1500,'inst',10,{k:'inst',n:7,tot:10,acct:'ktc'});rc('d5','ประกันรถ',12000,'insu',15,{every:12,next:m+5});
+ add({t:'i',n:first(m),m,name:'เงินเดือน',cat:'i-sal',amt:45000,acct:'kb'});for(const r of S.rec.filter(r=>r.id==='d1'||r.id==='d4'))add(place(recE(r,m)));
+ x(0,'ข้าวมันไก่','food',60,'cash');x(0,'โค้ก','food',20,'cash',dr);x(0,'กาแฟ','cafe',65);x(1,'ส้มตำ','food',120);x(1,'BTS','go',47);x(2,'ชาบู','food',459,'ktc');x(2,'ขนมปัง','food',45,'cash',sn);x(3,'กาแฟ','cafe',65);x(4,'ทิชชู่','hse',189);x(5,'น้ำมัน','go',800,'ktc');x(6,'ข้าวมันไก่','food',60,'cash');x(8,'เสื้อ','shop',590,'ktc');x(10,'ตลาด','food',640,'cash');x(12,'หนัง','fun',280);x(14,'ส้มตำ','food',110);x(16,'กาแฟ','cafe',70);x(18,'ข้าวมันไก่','food',60,'cash');
+ S.ast=[{id:'g1',k:'fund',name:'RMF',val:120000,cost:105000,at:Date.now(),chk:S.today}];
+ U.undo=null;U.open=Infinity;save();render();window.SEED=JSON.stringify(S)}'''
+ONE=r"()=>{S.acc.find(a=>a.id==='sav').name='บัญชีออม';acc('sav').base=85000;S.acc=S.acc.filter(a=>a.id!=='trp');delete cat('goal').pa;cat('goal').op=25000;save();render()}"
+HEAD=r'''()=>{const m=mi(S.today),out=[],base=JSON.stringify(S);const near=(a,b)=>typeof b==='number'?Math.abs(a-b)<.01:a===b,q=s=>document.querySelector(s);
+const st=()=>({av:avM(m),keep:keepM(m),all:allB(),kb:rnd(bal(acc('kb'))),rsv:acc('rsv')?rnd(bal(acc('rsv'))):null,sav:rnd(bal(acc('sav'))),trp:acc('trp')?rnd(bal(acc('trp'))):null,fix:potB(cat('fix')),ef:potB(cat('efund')),goal:potB(cat('goal')),ov:sumM(m).ov,day:rnd(calc().day),pend:pend(m)}),b0=st();
+const e=o=>add(place({n:S.today,name:'t',...o})),D=(o,sh)=>{U.d=blank(o);U.d.s=String(o.amt||'');U.sheet={k:'entry',mode:'key',...sh};render()};
+const T=(nm,fn,want)=>{S=JSON.parse(base);U.sheet=null;U.undo=null;U.open=Infinity;let r={};try{r=fn()||{}}catch(x){r={ERR:x.stack.slice(0,300)}}const s={...st(),...r},w={...(FULL?b0:{}),...want},d=[];if(r.ERR)d.push(r.ERR);
+ for(const k in FULL?w:{...Object.fromEntries(['av','all','kb','rsv','sav','trp','fix','ef','goal'].map(k=>[k,1])),...w}){const v=k in w?w[k]:b0[k];if(!near(s[k],v))d.push(k+': ได้ '+s[k]+' ควรได้ '+v)}out.push([nm,d.join(' | ')])};
+'''
+FIX=r'''T('1 โอน kb→ออม 3000 ผ่านฟอร์ม',()=>{D({t:'t',acct:'kb',to:'sav',amt:3000});X.ok();return{t:S.E.at(-1).t,cat:S.E.at(-1).cat}},{av:b0.av-3000,keep:3000,kb:b0.kb-3000,sav:88000,ef:63000,pend:5000,t:'x',cat:'efund'});
+T('1b โอนเข้าก้อนไปเที่ยว',()=>{D({t:'t',acct:'kb',to:'sav',amt:3000,kc:'goal'});X.ok()},{av:b0.av-3000,keep:3000,kb:b0.kb-3000,sav:88000,goal:28000});
+T('1c โอนแบบเก่าที่มีอยู่',()=>{e({t:'t',acct:'kb',to:'sav',amt:3000})},{av:b0.av-3000,keep:3000,kb:b0.kb-3000,sav:88000,ef:63000,pend:5000});
+T('2 เบิกไปเที่ยว 3000',()=>{D({t:'t',acct:'sav',to:'kb',amt:3000,kc:'goal'});X.ok();return{w:wdL(cat('goal'))}},{kb:b0.kb+3000,sav:82000,goal:22000,w:3000});
+T('2b เบิกแล้วใช้ 2 ครั้ง 1000+2500',()=>{D({t:'t',acct:'sav',to:'kb',amt:3000,kc:'goal'});X.ok();D({t:'x',cat:'fun',amt:1000,acct:'kb',pot:'goal'});X.ok();D({t:'x',cat:'fun',amt:2500,acct:'kb',pot:'goal'});X.ok();return{w:wdL(cat('goal')),pk:U.sheet}},{all:b0.all-3500,sav:81500,goal:21500,w:0});
+T('2c เบิกสำรองแล้วใช้',()=>{D({t:'t',acct:'rsv',to:'kb',amt:3000});X.ok();D({t:'x',cat:'go',amt:3000,acct:'kb',pot:'fix'});X.ok()},{all:b0.all-3000,rsv:7000,fix:7000});
+T('2d เบิกแล้วคืน',()=>{D({t:'t',acct:'sav',to:'kb',amt:3000,kc:'goal'});X.ok();X.pot('goal');X.wback();return{w:wdL(cat('goal'))}},{w:0});
+T('2e ลบรายการใช้ที่มาจากเงินเบิก',()=>{D({t:'t',acct:'sav',to:'kb',amt:3000,kc:'goal'});X.ok();D({t:'x',cat:'fun',amt:3000,acct:'kb',pot:'goal'});X.ok();X.del(S.E.at(-1).id);return{w:wdL(cat('goal'))}},{kb:b0.kb+3000,sav:82000,goal:22000,w:3000});
+T('3 ออมเป็นจ่ายประจำ: อยู่ที่เดียว',()=>{S.rec.push({id:'z',name:'สหกรณ์',amt:5000,cat:'efund',acct:'kb',day:1,every:1,next:m,from:m,done:[]});const a=chk().un.some(x=>x.r.id==='z');X.kin('efund');q('#k-v').value='5000';X.kok();return{a,done:S.rec.at(-1).done.length,left:keepL(m).find(x=>x.c.id==='efund').d}},{a:false,done:1,left:0,av:b0.av-5000,keep:5000,kb:b0.kb-5000,sav:90000,ef:65000,pend:5000});
+T('4 จดค่าไฟเอง → ถาม → ติ๊ก',()=>{D({t:'x',cat:'rent',name:'ค่าไฟ',amt:1500,acct:'kb'});X.ok();const k=U.sheet?.k;X.same();return{k,un:chk().un.length}},{k:'same',un:1,av:b0.av-100,all:b0.all-1500,kb:b0.kb-1500});
+T('4b ไม่ถามเมื่อไม่เกี่ยว',()=>{D({t:'x',cat:'food',name:'ข้าว',amt:50,acct:'kb'});X.ok();return{k:U.sheet?.k||''}},{k:'',av:b0.av-50,all:b0.all-50,kb:b0.kb-50,day:b0.day-50});
+T('5 พูด นอกแผน',()=>{const r=parse('ซ่อมรถ 3000 นอกแผน');U.d=blank({});Object.assign(U.d,r);U.sheet={k:'entry',mode:'voice'};X.ok();return{p:r.pot,nm:r.name}},{p:'fix',nm:'ซ่อมรถ',all:b0.all-3000,rsv:7000,fix:7000});
+T('6 จ่ายประจำในหมวดสำรอง',()=>{S.rec.push({id:'z',name:'เช็กรถ',amt:6000,cat:'fix',acct:'kb',day:1,every:12,next:m,from:m,done:[]});X.bill('z:'+m);X.bok();return{u:chk().un.some(x=>x.r.id==='z')}},{u:false,all:b0.all-6000,rsv:4000,fix:4000,pend:12000,day:7512.5});
+T('7 ลบเงินฉุกเฉินที่มีเงิน → ถูกกัน',()=>{X.kdel('efund');const k=U.sheet?.k;return{k,end:cat('efund').end??null}},{k:'pmv',end:null});
+T('7b ย้ายเงินไปแล้วลบได้',()=>{X.kdel('efund');X.wok();const g=potB(cat('goal'));X.kdel('efund');return{g,end:cat('efund').end,K:potK(cat('goal'))}},{g:85000,end:m,K:'goal',goal:85000,ef:0,pend:5000});
+T('7c ซ่อนเดือนเดียว ยอดไม่เปลี่ยน',()=>{hide(cat('efund'),m);S.plan.efund[m]=0},{pend:5000});
+T('7d เปลี่ยนประเภท',()=>{X.cat('efund');q('#c-g').value='vary';X.csave();return{k:U.sheet?.k,g:cat('efund').g}},{k:'pmv',g:'sav'});
+T('8 ย้าย goal ไปใต้ efund',()=>{moveCat('goal',null,'efund',0);return{p:pots().length}},{ef:85000,goal:0,p:2});
+T('8b ย้าย efund ไปใต้ goal',()=>{moveCat('efund',null,'goal',1);return{p:pots().length}},{ef:0,goal:85000,p:2});
+T('8c ย้าย fix ที่ใช้ไปแล้ว ไปก้อนใหม่',()=>{S.cats.push({id:'nr',g:'res',name:'อื่น',ico:'pill'});S.plan.nr=Array(NM_).fill(0);const x=e({t:'x',cat:'go',amt:3000,acct:'kb'});setPot(x,'fix');moveCat('fix',null,'nr',1);return{nr:potB(cat('nr')),ep:x.pot}},{nr:7000,ep:'nr',fix:0,all:b0.all-3000,rsv:7000});
+T('8d สามก้อนออม ย้ายก้อนหลักไปก้อนสุดท้าย',()=>{S.cats.push({id:'g3',g:'sav',name:'รถ',ico:'car',op:10000});S.plan.g3=Array(NM_).fill(0);moveCat('efund',null,'g3',0);return{g3:potB(cat('g3'))}},{g3:60000,goal:25000,ef:0});
+T('9 ลบรายการแอปจดให้ = ลบคู่',()=>{const x=e({t:'x',cat:'go',amt:3000,acct:'kb'});setPot(x,'fix');X.del(S.E.find(y=>y.link===x.id).id);return{h:S.E.some(y=>y.id===x.id)}},{h:false});
+T('9b แก้รายการแอปจดให้ เปิดตัวหลัก',()=>{const x=e({t:'x',cat:'go',amt:3000,acct:'kb'});setPot(x,'fix');X.edit(S.E.find(y=>y.link===x.id).id);return{o:U.d.id===x.id}},{o:true,all:b0.all-3000,rsv:7000,fix:7000});
+T('10 ลบเงินเก็บหลังใช้ → เตือน → หักเดือนนี้',()=>{const a=e({t:'x',cat:'goal',amt:5000,acct:'kb'}),x=e({t:'x',cat:'fun',amt:30000,acct:'kb'});setPot(x,'goal');X.del(a.id);const k=U.sheet?.k,still=S.E.some(y=>y.id===a.id);X.del(a.id);return{k,still}},{k:'neg',still:true,all:b0.all-30000,av:b0.av-5000,sav:60000,goal:0,kb:b0.kb-5000,day:b0.day-2500});
+T('12 ลงทุนไม่มีตัวเลือกไม่ผูก',()=>{D({t:'x',cat:'fund',amt:3000,acct:'kb'},{g:'inv'});const h=/ไม่ผูก/.test($('fields').innerHTML);X.ok();return{h}},{h:false,av:b0.av-3000,keep:3000,kb:b0.kb-3000,pend:5000});
+T('13 ลบบัญชีมีเงิน → ถาม → โอน',()=>{X.acc('rsv');X.adel('rsv');const k=U.sheet?.k;X.aout(1);return{k,off:!!acc('rsv')?.off}},{k:'aout',off:true,rsv:0,kb:b0.kb+10000});
+T('14a เก็บเงิน 5000',()=>{const r=parse('เก็บเงิน 5000');return{t:r.t,c:r.cat,a:r.acct}},{t:'x',c:'efund',a:'kb'});
+T('14b ออมไปเที่ยว 2000',()=>({c:parse('ออมไปเที่ยว 2000').cat}),{c:'goal'});
+T('14c กันสำรอง 1000',()=>({c:parse('กันสำรอง 1000').cat}),{c:'fix'});
+T('14d ซ่อมรถ 3000 เงินสำรอง',()=>{const r=parse('ซ่อมรถ 3000 เงินสำรอง');return{c:r.cat,p:r.pot,nm:r.name}},{c:'go',p:'fix',nm:'ซ่อมรถ'});
+T('14e หาหมอ 800 เงินฉุกเฉิน',()=>{const r=parse('หาหมอ 800 เงินฉุกเฉิน');return{c:r.cat,p:r.pot,nm:r.name}},{c:'hlth',p:'efund',nm:'หาหมอ'});
+T('14f กาแฟ 65 / เที่ยวทะเล 500 / ออมสิน',()=>({a:parse('กาแฟ 65').cat+parse('กาแฟ 65').pot,b:parse('เที่ยวทะเล 500').cat+parse('เที่ยวทะเล 500').pot,c:parse('ออมสิน กาแฟ 60').cat}),{a:'cafe',b:'fun',c:'cafe'});
+T('14g ลงทุน 3000 / ซื้อทอง 5000',()=>({a:parse('ลงทุน 3000').cat,b:parse('ซื้อทอง 5000').cat}),{a:'gold',b:'gold'});
+T('14h พูดเก็บเงินแล้วบันทึก',()=>{U.d=blank({});Object.assign(U.d,parse('เก็บเงิน 5000'));U.sheet={k:'entry',mode:'voice'};X.ok()},{av:b0.av-5000,keep:5000,kb:b0.kb-5000,sav:90000,ef:65000,pend:5000});
+T('15 ล็อกอยู่ ไม่โชว์ยอด',()=>{U.open=0;D({t:'x',cat:'go',amt:100,acct:'kb',pot:'fix',name:'x'});X.ok();const t=$('toast').innerText;U.open=Infinity;return{l:/เหลือ|9,900/.test(t)}},{l:false,all:b0.all-100,rsv:9900,fix:9900});
+T('16 เก็บเกินบัญชี เตือนก่อน กดซ้ำได้',()=>{X.kin('efund');q('#k-v').value='70000';X.kok();const a=S.E.length;X.kok();return{one:JSON.parse(base).E.length===a,two:S.E.length===a+1}},{one:true,two:true,av:b0.av-70000,keep:70000,kb:b0.kb-70000,sav:155000,ef:130000,pend:5000,day:-23987.5});
+T('ก หมวดเกิน แต่ยังใช้ได้ ไม่เกินงบ',()=>{e({t:'x',cat:'food',amt:16500,acct:'kb'});return{day:b0.day}},{av:b0.av-16500,all:b0.all-16500,kb:b0.kb-16500,ov:0});
+T('ก2 ใช้เกินยอดใช้ได้ = เกินงบ',()=>{for(const c of['efund','fix','fund'])e({t:'x',cat:c,amt:{efund:3000,fix:2000,fund:3000}[c],acct:'kb',...(c==='fix'?{sv:1}:{})});e({t:'x',cat:'shop',amt:b0.av-8000+500,acct:'kb'});return{av:avM(m),ov:sumM(m).ov,...Object.fromEntries(['kb','sav','rsv','fix','ef','all','day'].map(k=>[k,b0[k]]))}},{av:-500,ov:500,keep:8000,pend:0});
+T('ข ใช้ฉุกเฉิน 500 หน้าแรกบอก',()=>{const x=e({t:'x',cat:'hlth',amt:500,acct:'kb'});setPot(x,'efund');U.page='home';render();return{h:/ใช้เงินฉุกเฉิน ควรเติมคืน/.test($('main').innerText)}},{h:true,ov:500,all:b0.all-500,sav:84500,ef:59500});
+T('ค เก็บเกิน ไม่ใช่เกินงบ แล้วใช้ต่ออีก 500',()=>{const x=e({t:'x',cat:'efund',amt:30000,acct:'kb'});setXk(x);const o1=sumM(m).ov;e({t:'x',cat:'shop',amt:500,acct:'kb'});return{o1,day:0}},{o1:0,ov:500,av:b0.av-30500,keep:30000,all:b0.all-500,kb:b0.kb-30500,sav:115000,ef:90000,pend:5000,day:0});
+T('ง เผื่อเงินรอเก็บ',()=>{S.plan.food=S.plan.food.map(()=>30000);const a=calc().Vi;const b=pool(m);return{d:rnd(b-a),day:0}},{d:8000,day:0});
+T('จ เงินพิเศษเข้าออม → รอยืนยัน',()=>{X.xtra();q('#x-v').value='1000';q('#x-c').value='efund';X.xsave();return{k:U.sheet?.k}},{k:'keep',pend:9000});
+T('จ2 เข้าสำรอง → รอยืนยัน',()=>{X.xtra();q('#x-v').value='1000';q('#x-c').value='fix';X.xsave();return{k:U.sheet?.k}},{k:'keep',pend:9000});
+T('ฎ เงินกู้',()=>{X.debt('');q('#w-n').value='กยศ';q('#w-v').value='10000';q('#w-p').value='1000';X.debtsave();const k=U.sheet?.k,g=q('#r-g').value===S.debt[0].id;q('#r-m').value=String(m);X.rsave();const r=S.rec.at(-1);X.bill(r.id+':'+m);X.bok();const a=debB(S.debt[0]);X.del(S.E.find(y=>y.rec===r.id).id);return{k,g,a,b:debB(S.debt[0]),av:b0.av}},{k:'rec',g:true,a:9000,b:10000});
+'''
+LINK=r'''T('เก็บเข้าเที่ยว → เข้ากรุงไทยเอง',()=>{X.kin('goal');const o=[...q('#k-t').options].map(x=>x.value).join();q('#k-v').value='1000';X.kok();return{o}},{o:'trp',av:b0.av-1000,kb:b0.kb-1000,trp:26000,goal:26000});
+T('เก็บฉุกเฉิน → ออมสิน',()=>{X.kin('efund');const o=[...q('#k-t').options].map(x=>x.value).join();q('#k-v').value='1000';X.kok();return{o}},{o:'sav',av:b0.av-1000,kb:b0.kb-1000,sav:61000,ef:61000});
+T('ใช้เงินเที่ยว → ตัดกรุงไทย',()=>{D({t:'x',cat:'fun',amt:3000,acct:'kb',pot:'goal'});X.ok()},{all:b0.all-3000,trp:22000,goal:22000});
+T('จ่ายจากออมสินด้วยเงินเที่ยว → โอนกรุงไทยไปออมสิน',()=>{D({t:'x',cat:'fun',amt:3000,acct:'sav',pot:'goal'});X.ok()},{all:b0.all-3000,trp:22000,goal:22000});
+T('จ่ายตรงจากกรุงไทย',()=>{D({t:'x',cat:'fun',amt:24000,acct:'trp',pot:'goal'});X.ok();return{l:S.E.filter(e=>e.link).length}},{l:0,all:b0.all-24000,trp:1000,goal:1000});
+T('โอน kb→กรุงไทย เลือกก้อนให้ถูก',()=>{D({t:'t',acct:'kb',to:'trp',amt:500});const o=[...q('#d-kc').options].map(x=>x.value).join();X.ok();return{o,c:S.E.at(-1).cat}},{o:'goal',c:'goal',av:b0.av-500,kb:b0.kb-500,trp:25500,goal:25500});
+T('พูด ใช้บัญชีกรุงไทยจ่าย = เงินเที่ยว',()=>{const r=parse('โรงแรม 900 กรุงไทย');return{p:r.pot,a:r.acct}},{p:'goal',a:'trp'});
+T('พูด เก็บเงิน 500 กรุงไทย',()=>{const r=parse('เก็บเงิน 500 กรุงไทย');return{c:r.cat,a:r.to}},{c:'goal',a:'trp'});
+T('ย้ายลิงก์เที่ยวไปออมสิน ยอดคงเดิม',()=>{setLink(cat('goal'),'sav')},{});
+T('แล้วย้ายกลับ',()=>{setLink(cat('goal'),'sav');setLink(cat('goal'),'trp')},{});
+T('สองก้อนบัญชีเดียวกัน: ใช้เที่ยวไม่กระทบอีกก้อน',()=>{S.cats.push({id:'cz',g:'sav',name:'ทีวี',ico:'tag'});S.plan.cz=Array(NM_).fill(0);save();setLink(cat('cz'),'trp');X.pot('cz');q('#p-v').value='5000';X.pop();D({t:'x',cat:'fun',amt:3000,acct:'kb',pot:'goal'});X.ok();return{cz:potB(cat('cz'))}},{cz:5000,all:b0.all-3000,trp:22000,goal:17000});
+T('แบ่งข้ามบัญชี = จดโอน',()=>{X.pmv('efund');q('#m-v').value='2000';q('#m-p').value='goal';X.wok();return{t:S.E.at(-1).t}},{t:'t',sav:58000,trp:27000,ef:58000,goal:27000});
+T('ลบเที่ยว: ย้ายเงินให้ฉุกเฉิน เงินยังอยู่กรุงไทย',()=>{X.kdel('goal');X.wok();X.kdel('goal');save();return{end:cat('goal').end}},{end:m,ef:85000,goal:0});
+T('ย้ายหมวดเที่ยวไปใต้ฉุกเฉิน',()=>{moveCat('goal',null,'efund',0);save()},{ef:85000,goal:0});
+T('ย้ายฉุกเฉินไปใต้เที่ยว',()=>{moveCat('efund',null,'goal',0);save()},{ef:0,goal:85000});
+T('ปิดบัญชีกรุงไทย โอนไปออมสิน ก้อนคงเดิม',()=>{X.acc('trp');X.adel('trp');X.aout(1)},{sav:85000,trp:0});
+T('เปลี่ยนป้ายกรุงไทยเป็นใช้จ่าย เหลือแต่ฉุกเฉิน',()=>{X.acc('trp');q('#a-role').value='use';q('#a-role').dispatchEvent(new Event('change',{bubbles:true}))},{goal:0});
+T('เพิ่มหมวดใหม่ไม่ทำให้ก้อนหลักสลับ',()=>{X.cat('new:sav');q('#c-name').value='aaa';X.csave();return{n:potB(S.cats.at(-1))}},{n:0});
+T('เลือกหมวดเดินทาง → KTC ถ้าใช้บ่อย',()=>{add({t:'x',n:S.today-3,name:'น้ำมัน',cat:'go',amt:1,acct:'ktc'});D({});X.dc('go');const a=U.d.acct;X.dc('food');const b=U.d.acct;return{a,b,all:b0.all}},{a:'ktc',b:'cash',av:b0.av-1});
+T('แตะบัญชีเองแล้วไม่เปลี่ยน',()=>{D({});X.da('kb');X.dc('food');return{a:U.d.acct}},{a:'kb'});
+T('ตั้งเองชนะที่ใช้บ่อย',()=>{cat('food').pa='ktc';D({});X.dc('food');return{a:U.d.acct,p:parse('ข้าวมันไก่ 60').acct,h:parse('ข้าวมันไก่ 60 เงินสด').acct}},{a:'ktc',p:'ktc',h:'cash'});
+T('โอนจ่ายจากธนาคาร ไม่เปลี่ยนบัญชี',()=>{openPay('kb');X.dc('food');return{a:U.d.acct}},{a:'kb'});
+T('แก้รายการเดิม ไม่เปลี่ยนบัญชี',()=>{const e=add({t:'x',n:S.today,name:'z',cat:'shop',amt:0.01,acct:'kb'});X.edit(e.id);X.dc('food');return{a:U.d.acct,kb:b0.kb,all:b0.all,av:b0.av}},{a:'kb'});
+T('บันทึกจากหน้าหมวด',()=>{X.cat('food');q('#c-pa').value='ktc';X.csave();const a=cat('food').pa;X.cat('food');q('#c-pa').value='';X.csave();return{a,b:cat('food').pa??null}},{a:'ktc',b:null});
+T('บันทึกลิงก์ก้อนจากหน้าหมวด',()=>{X.cat('goal');q('#c-pa').value='sav';X.csave();return{a:cat('goal').pa}},{a:'sav'});
+T('เบิกแล้วใช้ ลบการเบิก → ถามก่อน แล้วหักเดือนนี้',()=>{D({t:'t',acct:'trp',to:'kb',amt:3000});X.ok();const w=S.E.at(-1).id;D({t:'x',cat:'fun',amt:3000,acct:'kb',pot:'goal'});X.ok();X.del(w);const k=U.sheet?.k;X.del(w);return{k}},{k:'neg',av:b0.av-3000,all:b0.all-3000,kb:b0.kb-3000});
+T('ลดยอดเบิกต่ำกว่าที่ใช้ → ส่วนที่ขาดหักเดือนนี้',()=>{D({t:'t',acct:'trp',to:'kb',amt:3000});X.ok();const w=S.E.at(-1).id;D({t:'x',cat:'fun',amt:3000,acct:'kb',pot:'goal'});X.ok();X.edit(w);U.d.amt=1000;X.ok()},{av:b0.av-2000,all:b0.all-3000,kb:b0.kb-2000,trp:24000,goal:24000});
+T('ลบการเบิกที่คืนไปบางส่วน',()=>{D({t:'t',acct:'trp',to:'kb',amt:3000});X.ok();const w=S.E.at(-1).id;D({t:'x',cat:'fun',amt:1000,acct:'kb',pot:'goal'});X.ok();U.sheet={k:'pot',c:'goal'};X.wback();X.del(w);X.del(w);return{n:S.E.some(e=>e.bk)}},{n:false,av:b0.av-1000,all:b0.all-1000,kb:b0.kb-1000});
+T('ย้ายก้อนข้ามบัญชีแล้วลบ ไม่กินก้อนอื่น',()=>{S.cats.push({id:'cz',g:'sav',name:'ทีวี',ico:'tag'});S.plan.cz=Array(NM_).fill(0);save();setLink(cat('cz'),'trp');X.pmv('efund');q('#m-v').value='2000';q('#m-p').value='cz';X.wok();const e=S.E.at(-1);X.edit(e.id);U.d.amt=1500;X.ok();const a=potB(cat('cz'));X.del(e.id);return{a,cz:potB(cat('cz'))}},{a:1500,cz:0});
+T('เงินถูกย้ายไปก้อนอื่นแล้ว ลบรายการเก็บไม่ได้',()=>{X.kin('goal');q('#k-v').value='1000';X.kok();const e=S.E.at(-1);X.pmv('goal');q('#m-v').value='26000';q('#m-p').value='efund';X.wok();X.del(e.id);return{h:S.E.some(y=>y.id===e.id),t:/ถูกเบิกหรือย้าย/.test($('toast').innerText)}},{h:true,t:true,av:b0.av-1000,kb:b0.kb-1000,sav:86000,trp:0,ef:86000,goal:0});
+T('จ่ายจากบัญชีเก็บเกินก้อน เติมจากเดือนนี้ ไม่กินก้อนอื่น',()=>{D({t:'x',cat:'fun',amt:27000,acct:'sav',pot:'goal'});X.ok()},{av:b0.av-2000,all:b0.all-27000,kb:b0.kb-2000,trp:0,goal:0});
+T('เงินที่เบิกไว้ในกสิกร ไม่ใช่เงินที่จ่ายจากออมสิน',()=>{D({t:'t',acct:'sav',to:'kb',amt:5000});X.ok();D({t:'x',cat:'fun',amt:2000,acct:'sav',pot:'efund'});X.ok();return{w:wdL(cat('efund'))}},{w:5000,all:b0.all-2000,kb:b0.kb+5000,sav:53000,ef:53000});
+T('โอนระหว่างบัญชีเก็บ ไม่นับเป็นเก็บเพิ่ม',()=>{D({t:'t',acct:'sav',to:'rsv',amt:1000});X.ok();D({t:'t',acct:'rsv',to:'sav',amt:300});X.ok()},{rsv:10700,sav:59300,fix:10700,ef:59300});
+T('ยืนยันเก็บจากสองเครื่อง ได้รหัสเดียวกัน',()=>{const k=JSON.stringify(S),mk=v=>{X.kin('efund');q('#k-v').value=v;X.kok();return S.E.at(-1).id},a=mk(3000),a2=mk(3000);S=JSON.parse(k);const b=mk(3000);S=JSON.parse(k);const c=mk(2000);S=JSON.parse(k);return{s:a===b,d:a!==a2&&a!==c}},{s:true,d:true});
+T('ลบรายการเก็บ จำนวนงวดกลับมา',()=>{S.rec.push({id:'z',name:'ออม',amt:5000,cat:'goal',acct:'kb',day:1,every:1,n:3,next:m,from:m,done:[]});save();const r=S.rec.at(-1),a=left(r);X.kin('goal');q('#k-v').value='5000';X.kok();const b=left(r);X.del(S.E.at(-1).id);return{a,b,c:left(S.rec.at(-1))}},{a:3,b:2,c:3});
+T('บัญชีปิดแล้ว ลบรายการปิดบัญชีไม่ได้',()=>{X.acc('trp');X.adel('trp');X.aout(1);const n=S.E.length;X.del(S.E.at(-1).id);return{s:S.E.length===n}},{s:true,sav:85000,trp:0});
+T('โอนออกเกินที่ก้อนมี ไม่ให้โอน',()=>{D({t:'t',acct:'trp',to:'sav',amt:25500});const n=S.E.length;X.ok();return{s:S.E.length===n,t:/มีเงินไม่พอ/.test($('toast').innerText)}},{s:true,t:true});
+T('ย้ายก้อนจากหน้าลบหมวดที่เปิดจากหน้าพูด',()=>{X.new('voice');X.pick(1);X.kdel('goal');X.wok();return{k:U.sheet?.k,p:U.sheet?.pick}},{k:'entry',p:1,ef:85000,goal:0});
+T('พูดสองยอด เตือน',()=>({a:parse('กาแฟ 65 ข้าว 50').two,b:parse('ข้าวผัดหกสิบ กาแฟห้าสิบ').two,c:parse('ข้าว 2 จาน 120').two}),{a:1,b:1,c:0});
+'''
+TAIL="S=JSON.parse(base);U.sheet=null;U.open=Infinity;save();render();return out}"
+# สุ่มลำดับการใช้งานจริง (เก็บ ใช้ เบิก คืน ย้าย โอน แก้ ลบ) แล้วตรวจกฎทุกครั้ง
+FUZZ=r'''([from,to])=>{const m=mi(S.today),base=JSON.stringify(S),out=[],q=s=>document.querySelector(s);let bad=0,cnt={};
+const D=(o,sh)=>{U.d=blank(o);U.d.s=String(o.amt||'');U.sheet={k:'entry',mode:'key',...sh};render()};
+for(let seed=from;seed<=to&&bad<4;seed++){S=JSON.parse(base);let r=seed*7919;const R=k=>{r=(r*1103515245+12345)%2147483648;return Math.floor(r/65536)%k};
+ S.cats.push({id:'c3',g:'sav',name:'สาม',ico:'tag',pa:'trp'},{id:'r2',g:'res',name:'สอง',ico:'tag'});S.plan.c3=Array(NM_).fill(0);S.plan.r2=Array(NM_).fill(0);S.acc.push({id:'s3',k:'bank',name:'สามบช',r:'sav',base:5000,chk:1},{id:'rx',k:'bank',name:'สำรองสอง',r:'res',base:3000,chk:1});save();S=JSON.parse(JSON.stringify(S));
+ const V=()=>Object.fromEntries(pots().map(x=>[x.id,potB(x)])),V0=V(),n0=S.E.length,ids=new Set(S.E.map(e=>e.id)),av0=avM(m),
+ K=()=>rnd(sum(AL().filter(a=>role(a)==='use'),a=>a.k==='card'?-bal(a):bal(a))-sum(pots(),wdL)-avM(m)),k0=K(),log=[];let f1='';
+ const chkS=w=>{for(const g of['sav','res']){const d=rnd(sum(gA(g),a=>bal(a))-sum(pots().filter(x=>x.g===g),potB));if(Math.abs(d)>.01)f1=`รวม ${g} ไม่ตรง ${d}`}
+  if(Math.abs(K()-k0)>.01)f1=`ยอดใช้ได้เพี้ยน ${K()-k0}`;for(const e of S.E)if(e.src&&!e.link){const t=rnd(Object.values(e.src).reduce((a,b)=>a+b,0));if(Math.abs(t-e.amt)>.01)f1='src ไม่ครบ '+JSON.stringify(e)}
+  for(const c of pots())if(potB(c)<-.01)f1='ก้อนติดลบ '+c.id+' '+potB(c);if(sum(pots(),c=>Math.max(0,-wdR(c)))>.01)f1='เบิกติดลบ';if(f1)f1+=' หลัง '+w};
+ for(let i=0;i<16&&!f1;i++){U.sheet=null;const C=pots().filter(alv),c=C[R(C.length)],amt=100*(1+R(70)),o=R(10),b=V();let w='';
+  if(o===0){w='เก็บ '+c.id+' '+amt;X.kin(c.id);q('#k-v').value=String(amt);X.kok();if(S.E.at(-1).amt!==amt)X.kok()}
+  if(o===1||o===2){const ac=['kb','ktc','cash','sav','trp','rsv'][R(6)];w='ใช้ '+c.id+' '+amt+' @'+ac;D({t:'x',cat:['fun','food','go'][R(3)],amt,acct:ac,pot:c.id});X.ok()}
+  if(o===3&&amt<=b[c.id]){const A_=gA(c.g).filter(a=>potsA(a).includes(c)),a=A_[R(A_.length)];if(a&&bal(a)>=amt){w='เบิก '+c.id+' '+a.id+' '+amt;D({t:'t',acct:a.id,to:'kb',amt,kc:c.id});X.ok()}}
+  if(o===4){const L=C.filter(x=>x!==c&&x.g===c.g),d=L[R(L.length)];if(d&&amt<=b[c.id]){w='แบ่ง '+c.id+'>'+d.id+' '+amt;const n1=S.E.length;X.pmv(c.id);q('#m-v').value=String(amt);q('#m-p').value=d.id;X.wok();if(S.E.length===n1){V0[c.id]-=amt;V0[d.id]+=amt}}}
+  if(o===5&&wdL(c)>0){w='คืน '+c.id;U.sheet={k:'pot',c:c.id};X.wback()}
+  if(o===6||o===7){const L=S.E.filter(e=>!ids.has(e.id)&&!e.link),e=L[R(L.length||1)];if(e){w='ลบ '+e.name+' '+e.amt;U.sheet=null;X.del(e.id);if(U.sheet?.k==='neg')X.del(e.id)}}
+  if(o===8){const L=S.E.filter(e=>!ids.has(e.id)&&!e.link),e=L[R(L.length||1)];if(e){w='แก้ '+e.name+' '+e.amt+'→'+amt;X.edit(e.id);U.d.amt=amt;U.d.s=''+amt;X.ok();if(U.sheet?.sure)X.ok()}}
+  if(o===9){const L=AL().filter(a=>K2(role(a))),a=L[R(L.length)],z=L[R(L.length)];if(a!==z&&bal(a)>=amt&&remA(a)>=amt){w='โอน '+a.id+' '+z.id+' '+amt;D({t:'t',acct:a.id,to:z.id,amt});X.ok()}}
+  if(!w)continue;cnt[w.split(' ')[0]]=(cnt[w.split(' ')[0]]||0)+1;log.push(w);chkS(w)}
+ if(!f1){for(let g=0;g<90&&!f1;g++){const L=S.E.filter(e=>!ids.has(e.id)&&!e.link);if(!L.length)break;const e=L[R(L.length)];U.sheet=null;X.del(e.id);if(U.sheet?.k==='neg')X.del(e.id);log.push('ลบ* '+e.name+' '+e.amt);chkS('ลบหมด')}
+  const a=V(),lft=S.E.some(e=>!ids.has(e.id)&&!e.link);cnt.ค้าง=(cnt.ค้าง||0)+lft;if(lft&&!Object.values(V0).some(v=>v<0))f1='ลบไม่หมด';if(!f1&&!lft)for(const k in V0)if(Math.abs((a[k]||0)-V0[k])>.01)f1=`ลบหมดแล้ว ${k} ไม่กลับ ${V0[k]}→${a[k]}`;if(!f1&&!lft&&Math.abs(avM(m)-av0)>.01)f1='ใช้ได้ไม่กลับ'}
+ if(f1){bad++;out.push(`seed ${seed}: ${f1} :: ${log.slice(0,26).join(' / ')}`)}}
+S=JSON.parse(base);U.sheet=null;return[bad,JSON.stringify(cnt),...out].join('\n')}'''
+SAY='''ค่าน้ำมัน 800|x|go
+น้ำมัน 500|x|go
+ค่าน้ำ 250|x|rent
+ค่าไฟ 1400|x|rent
+ยาสีฟัน 60|x|hse
+ที่พักพัทยา 1500|x|fun
+ชาร์จมือถือ 50|x|
+ชาเย็น 45|x|cafe
+ยาแก้ปวด 60|x|hlth
+คาราโอเกะทองหล่อ 300|x|fun
+กินข้าวทองหล่อ 200|x|food
+ดูหมอลำ 200|x|
+ของขวัญวันเกิดเพื่อน 500|x|
+ได้ของขวัญ 500|i|i-gift
+ค่าจ้างช่าง 2000|x|
+ค่าจ้าง 5000|i|i-free
+ฟรีแลนซ์ 5000|i|i-free
+เงินเดือนแม่บ้าน 8000|x|
+เงินเดือน 45000|i|i-sal
+เงินเดือนเข้า 45000|i|i-sal
+จ่ายเงินเดือนลูกน้อง 8000|x|
+โบนัส 10000|i|i-sal
+เก็บเงินลูกค้า 5000|i|i-biz
+ลูกค้าโอน 3000|i|i-biz
+เก็บเงิน 500|x|efund
+เก็บเงิน 500 ไปเที่ยว|x|goal
+ใส่ซองงานแต่ง 1000|x|
+ซื้อหุ้นกู้ 1000|x|fund
+ซื้อทอง 5000|x|gold
+หนังสือ 300|x|
+ดูหนัง 280|x|fun
+แม่น้ำ 100|x|
+ให้แม่ 3000|x|fam
+ประกันรถ 12000|x|insu
+กาแฟหกสิบห้าบาท|x|cafe|65
+กาแฟ ๖๕ บาท|x|cafe|65
+กาแฟ หกสิบ ห้า บาท|x|cafe|65
+รองเท้า 1,500 บาท|x|shop|1500
+ชานมไข่มุก 55|x|cafe|55
+อาหารแมว 350|x||350
+แม่ให้เงิน 1000|i||1000
+กาแฟหกสิบห้า|x|cafe|65
+ค่าห้องเก้าพัน|x|rent|9000
+ฟรีแลนซ์สองพันห้า|i|i-free|2500
+ฟรีแลนซ์ 3 พัน|i|i-free|3000
+เงินเดือน 4 หมื่นห้า|i|i-sal|45000
+ข้าวร้อยยี่สิบบาท|x|food|120
+ข้าว 2 จาน 120|x|food|120
+ผ้าพันแผล 50|x||50
+ผ้าพันแผล|x||0
+รองเท้าหนึ่งพันสองร้อยห้าสิบบาท|x|shop|1250
+ก๋วยเตี๋ยว 50 บาท.|x|food|50
+กาแฟ 65.50|x|cafe|65.5
+กาแฟ 65 ข้าว 50|x|food|50
+ทองหนึ่งแสนสองหมื่น|x|gold|120000
+รถเข็นเด็ก 2500|x|
+โอนให้ช่าง 1500|x|
+อั่งเปาหลาน 500|x|
+อั่งเปา 500|i|i-gift
+ดอกเบี้ยบ้าน 3000|x|
+ดอกเบี้ย 30|i|i-inv
+คืนเงินเพื่อน 500|x|
+เงินคืน 500|i|i-back
+สองแถวสิบบาท|x||10
+สามีให้ 500 ได้เงิน|i|
+หกล้ม หมอ 300|x|hlth
+ยี่สิบเอ็ดบาทน้ำเปล่า|x|food|21
+ห้าง 500|x|
+ล้านนา 200|x|'''
+def ok(n,bad):print('FAIL' if bad else 'OK  ',n,bad or '');bad and fails.append(n)
+with P() as pw:
+    b=pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'));p=b.new_context(viewport={'width':402,'height':874},locale='th-TH',timezone_id='Asia/Bangkok').new_page();errs=[];p.on('pageerror',lambda e:errs.append(str(e)))
+    p.goto(U);p.click('[data-m=up]');p.fill('[name=name]','pot');p.fill('[name=email]','pot@x.co');p.fill('[name=pw]','longpass99');p.click('form .btn');p.wait_for_selector('#main h1');p.wait_for_timeout(900);p.evaluate(SEED)
+    for l in SAY.split('\n'):
+        t,ty,c,*x=l.split('|');g=p.evaluate("t=>{const r=parse(t);return[r.t,r.cat,r.amt]}",t);ok('พูด '+t,'' if g[0]==ty and g[1]==c and(not x or g[2]==float(x[0])) else g)
+    for n,d in p.evaluate(HEAD.replace('const near','const FULL=0;const near')+LINK+TAIL):ok(n,d)
+    r=p.evaluate(FUZZ,[1,int(os.environ.get('FUZZ','60'))]);ok('สุ่มลำดับการใช้งาน','' if r.startswith('0\n') else r)
+    p.evaluate(ONE)
+    for n,d in p.evaluate(HEAD.replace('const near','const FULL=1;const near')+FIX+TAIL):ok(n,d)
+    ok('ไม่มี error',errs)
+print('FAILS',fails);sys.exit(bool(fails))

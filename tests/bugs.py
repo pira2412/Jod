@@ -19,14 +19,16 @@ with P() as pw:
     a.evaluate("S.acc.push({id:'kb',k:'bank',name:'KBank',r:'use',base:20000,chk:S.today},{id:'ef',k:'bank',name:'SCB ฉุกเฉิน',r:'sav',base:50000,chk:S.today},{id:'cd',k:'card',name:'KTC',lim:50000,base:0,cut:25,due:10,chk:S.today});save()");sy(a)
     T="(fn)=>{const k=JSON.stringify(S),t=S.today;try{return eval('('+fn+')')()}finally{S=JSON.parse(k);S.today=t;U.sheet=null;U.undo=null}}"
     def t(n,js,want):
-        r=a.evaluate(T,js);ok(n,r==want,r)
+        try:r=a.evaluate(T,js)
+        except Exception as x:r=str(x)[:160]
+        ok(n,r==want,r)
     t('ใช้บ่อยและพิมพ์ ไม่ลงบัตรที่ลบแล้ว',"()=>{add({t:'x',n:S.today,name:'cof',cat:'cafe',amt:65,acct:'cd'});X.adel('cd');X.fav(S.E.at(-1).id);return[U.d.acct===def(),parse('cof 65').acct===def(),!!acc(def()).off]}",[True,True,False])
     t('หมวดที่ลบแล้วไม่อยู่ในใช้บ่อย',"()=>{add({t:'x',n:S.today,name:'cof',cat:'cafe',amt:65,acct:'kb'});const n=freq().length;X.kdel('cafe');return[n,freq().length,parse('cof 65').cat==='cafe']}",[1,0,False])
-    SRC="add({id:'z1',t:'x',n:S.today,name:'hosp',cat:'hlth',amt:5000,acct:'kb',un:1});U.open=Date.now()+1e6;X.src('z1');U.sheet.v={res:0,var:0,ef:5000,inv:0,goal:0};"
+    SRC="const e=add({id:'z1',t:'x',n:S.today,name:'hosp',cat:'hlth',amt:5000,acct:'kb'});"
     B="['sav','ef','kb'].map(i=>bal(acc(i)))"
-    t('ดึงเงินออมจากบัญชีที่มีเงิน',"()=>{"+SRC+"X.srcok();return "+B+"}",[0,45000,20000])
-    t('ดึงจากบัญชีที่เลือก ไม่พอจึงดึงอีกบัญชี',"()=>{acc('sav').base=2000;"+SRC+"U.sheet.from='sav';X.srcok();const r="+B+";X.del('z1');return[r,"+B+"]}",[[0,47000,20000],[2000,50000,20000]])
-    t('จ่ายจากบัญชีออมอยู่แล้ว ไม่ย้ายซ้ำ',"()=>{"+SRC+"S.E.at(-1).acct='ef';X.srcok();return "+B+"}",[0,45000,20000])
+    t('ใช้เงินฉุกเฉิน ดึงจากบัญชีที่มีเงิน',"()=>{"+SRC+"setPot(e,'efund');return "+B+"}",[0,45000,20000])
+    t('บัญชีแรกไม่พอจึงดึงอีกบัญชี ลบแล้วคืนครบ',"()=>{acc('sav').base=2000;"+SRC+"setPot(e,'efund');const r="+B+";X.del('z1');return[r,"+B+"]}",[[0,47000,20000],[2000,50000,20000]])
+    t('จ่ายจากบัญชีออมอยู่แล้ว ไม่ย้ายซ้ำ',"()=>{"+SRC+"e.acct='ef';setPot(e,'efund');return "+B+"}",[0,45000,20000])
     t('จ่ายบิลบัตรที่จ่ายเกิน ไม่ติดลบ',"()=>{const n=S.E.length;acc('cd').base=-50;X.new('bill:cd');const r=[U.d.amt,U.d.s];X.ok();return[...r,S.E.length-n]}",[0,'',0])
     t('ยอดบิลมีสตางค์ไม่เพี้ยน',"()=>{for(const v of[100.1,200.2])add({t:'x',n:S.today,name:'a',cat:'food',amt:v,acct:'cd'});X.new('bill:cd');return U.d.s}",'300.3')
     t('ชื่อเดือนก่อน ธ.ค. 2026',"()=>eRow({id:'k',t:'i',n:first(-2)+3,m:-1,name:'s',cat:'i-sal',amt:1,acct:'kb'}).includes('undefined')",False)
@@ -42,20 +44,20 @@ with P() as pw:
     z('เงินของขวัญไม่ทำให้รายรับไม่ระบุแหล่งหาย',"S.inc[m]=20000;got('i-gift',500);const a=incB(m);got('i-gift',25000);return[a,incB(m)]",[20000,25500])
     z('งบที่เหลือ = รายได้ − งบทุกประเภท',"inc('i-sal',20000);c('rent',5000);c('food',3000);c('efund',2000);c('fix',1000);x('food',500);return free(m)",9000)
     z('ออมเพิ่มพิเศษแยกจากแผน',"inc('i-sal',20000);c('food',3000);c('efund',5000);x('efund',2000,{ex:1});const s=sumM(m);return[free(m),s.SA,s.SP,s.SX,calc().V]",[10000,0,5000,2000,3000])
-    z('เงินพิเศษเข้า แล้วถาม และจัดการได้',"inc('i-sal',20000);c('food',3000);c('goal',1000);U.d=blank({t:'i',cat:'i-gift',amt:4000,acct:'cash'});sheet('entry',{mode:'key'});X.ok();const a=[U.sheet?.k,U.sheet?.amt,free(m)];$('x-c').value='goal';X.xsave();return[...a,free(m),savX(m)]",['xtra',4000,20000,16000,4000])
+    z('เงินพิเศษเข้า แล้วถาม ลงแผนให้ ยังไม่หักจนกว่าจะยืนยัน',"inc('i-sal',20000);c('food',3000);c('goal',1000);U.d=blank({t:'i',cat:'i-gift',amt:4000,acct:'cash'});sheet('entry',{mode:'key'});X.ok();const a=[U.sheet?.k,U.sheet?.amt,free(m)];$('x-c').value='goal';X.xsave();return[...a,free(m),savX(m)]",['xtra',4000,20000,16000,0])
     z('เงินเดือนตามแผนเข้า ไม่ถาม',"inc('i-sal',20000);c('food',3000);U.d=blank({t:'i',cat:'i-sal',amt:20000,acct:'cash'});sheet('entry',{mode:'key'});X.ok();return U.sheet",None)
-    z('สำรอง: ใช้งบเดือนก่อน แล้วค่อยบัญชี ไม่พอจึงเกิน',"inc('i-sal',20000);c('food',1000);c('fix',1000);B('r','res',2000);const o=[held(m)];x('fix',2500);o.push(sumM(m).sh);x('fix',1000);o.push(sumM(m).sh);return o",[3000,0,500])
-    z('ย้ายเข้าบัญชีสำรองคือการกันตามงบ ไม่หักซ้ำ',"inc('i-sal',20000);c('fix',1000);B('r','res',2000);const a=[calc().V,held(m)];mv('cash','r',1000);return[...a,calc().V,held(m)]",[19000,3000,19000,3000])
-    z('เหลือสิ้นเดือน',"got('i-sal',20000);c('food',3000);c('fix',1000);c('efund',5000);x('food',2500);x('efund',4000);S.today=first(m+1);return sumM(m).left",12500)
+    z('สำรอง: ใช้เท่าที่สะสมไว้ไม่เกินงบ ไม่พอจึงเกิน',"inc('i-sal',20000);c('food',1000);B('r','res',2000);const p=a=>{setPot(x('go',a),'fix');return[potB(cat('fix')),sumM(m).ov,avM(m)]};return[p(1500),p(1000)]",[[500,0,20000],[0,0,19500]])
+    z('ย้ายเข้าบัญชีสำรองคือการเก็บ หักเมื่อย้ายจริงครั้งเดียว',"inc('i-sal',20000);c('fix',1000);B('r','res',2000);const a=[avM(m),pend(m)];mv('cash','r',1000);return[...a,avM(m),pend(m),potB(cat('fix'))]",[20000,1000,19000,0,3000])
+    z('เหลือสิ้นเดือน',"got('i-sal',20000);c('food',3000);c('fix',1000);c('efund',5000);x('food',2500);x('efund',4000);S.today=first(m+1);return sumM(m).left",13500)
     z('ซื้อทอง Net Worth ไม่ลด',"B('kb','use',20000);const a=NW().N;x('gold',5000,{acct:'kb'});const w=NW();return[w.N-a,w.inv,S.ast.length,astN(S.ast[0])]",[0,5000,1,{'v':5000,'c':5000}])
     z('ซื้อเพิ่ม แล้วแก้มูลค่า ไม่บวกซ้ำ',"S.ast=[{id:'g',k:'gold',name:'ทอง',val:50000,cost:40000,at:Date.now()-9e5,chk:S.today}];x('gold',5000);const a=astN(S.ast[0]);X.ast('g');$('w-v').value='56,000';X.astsave();return[a,astN(S.ast[0])]",[{'v':55000,'c':45000},{'v':56000,'c':45000}])
     z('ขายการลงทุน ไม่ใช่รายได้ ต้นทุนลดตามสัดส่วน',"inc('i-sal',20000);S.ast=[{id:'g',k:'gold',name:'ทอง',val:50000,cost:40000,at:1,chk:S.today}];const a=NW().N,i=incB(m);X.sell('g');$('s-v').value='10000';$('s-a').value='cash';X.sellsave();const b=[NW().N-a,incB(m)-i,bal(acc('cash')),astN(S.ast[0]),sumM(m).ov];X.del(S.E.at(-1).id);return[...b,astN(S.ast[0]).v]",[0,0,10000,{'v':40000,'c':32000},0,50000])
     z('ย้ายเข้าบัญชีลงทุนแล้วซื้อ นับออมครั้งเดียว',"inc('i-sal',20000);c('gold',3000);B('i1','inv',0);mv('cash','i1',3000);x('gold',3000,{acct:'i1'});return[sumM(m).SA,calc().V]",[3000,17000])
     z('ออมเข้าบัญชีที่เลือก และจำไว้ครั้งต่อไป',"B('scb','sav',50000);x('efund',1000);x('goal',500,{to:'sav'});return[bal(acc('scb')),bal(acc('sav')),savTo('goal')]",[51000,9500,'sav'])
     z('รายการออมเก่าที่ไม่มีบัญชี ยังอยู่บัญชีออมเดิม',"B('scb','sav',50000);add({t:'x',n:S.today,name:'e',cat:'efund',amt:1000,acct:'cash'});return[bal(acc('scb')),bal(acc('sav'))]",[50000,10000])
-    z('ย้ายเงินเหลือสิ้นเดือน แล้วเหลือ 0',"got('i-sal',20000);c('food',3000);x('food',2500);S.today=first(m+1);const a=sumM(m).left;X.sweep('efund');return[a,sumM(m).left,sumM(m).SX]",[17500,0,17500])
+    z('ย้ายเงินเหลือสิ้นเดือน แล้วเหลือ 0',"got('i-sal',20000);c('food',3000);x('food',2500);S.today=first(m+1);const a=sumM(m).left;X.sweep('efund');X.kok();return[a,sumM(m).left,sumM(m).SX]",[17500,0,17500])
     # ตรวจโค้ด 29 ธ.ค. 2026
-    z('เงินสำรองที่ใช้เกินแล้ว ไม่หักซ้ำเดือนถัดไป',"for(const i of[1,2,3])c('fix',1000,i);x('fix',3000);const o=[sumM(1).sh];S.today=first(3);return[...o,held(2),held(3)]",[2000,1000,2000])
+    z('เงินสำรองที่ใช้เกินแล้ว ไม่หักซ้ำเดือนถัดไป',"for(const i of[1,2,3])got('i-sal',20000),S.E.at(-1).m=i;x('fix',3000);const o=[avM(1)];S.today=first(3);return[...o,avM(2),avM(3)]",[17000,20000,20000])
     z('ใช้พอดีงบ ไม่ขึ้นเกิน 0',"c('food',3.3);x('food',1.1);x('food',2.2);U.bg='vary';return V.budget().includes('>เกิน ')",False)
     # จ่ายประจำ: รายเดือน ผ่อน รายปี ลงงบจนถึงงวดสุดท้าย และยืนยันก่อนจด (29 ธ.ค. 2026)
     RC="const rc=o=>{const r={id:'q',name:'net',amt:600,cat:'util',acct:'cash',day:5,every:1,next:m,from:m,done:[],...o};S.rec.push(r);return r},pay=(r,q,v=r.amt)=>add(place(recE(r,q,v)));"
