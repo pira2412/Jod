@@ -1,5 +1,6 @@
 # สมัคร จด งบ ออฟไลน์ 2 เครื่อง 2 คน กู้คืนไฟล์
 import json,os,sys,urllib.request
+from day import ctx
 from playwright.sync_api import sync_playwright as P
 U='http://localhost:8123';O='/tmp/shots/';fails=[]
 def ok(n,c,got=''):
@@ -23,7 +24,7 @@ def main(p):return p.inner_text('#main')
 with P() as pw:
     b=pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'))
     ph=dict(viewport={'width':402,'height':874},device_scale_factor=2,is_mobile=True,has_touch=True,locale='th-TH',timezone_id='Asia/Bangkok')
-    c1=b.new_context(**ph);a=c1.new_page();a.goto(U);a.wait_for_selector('form');a.screenshot(path=O+'login.png');a.close()
+    c1=ctx(b,**ph);a=c1.new_page();a.goto(U);a.wait_for_selector('form');a.screenshot(path=O+'login.png');a.close()
     a=signup(c1,'tree@x.co','Tree');a.wait_for_timeout(400);a.screenshot(path=O+'home0.png')
     ok('หน้าแรกว่าง ไม่มียอดติดลบ','ยังไม่มีรายรับของเดือน' in main(a))
     a.click('.hero button');key(a,'30000');a.click('[data-a=dc][data-v=i-sal]');a.click('.save');a.wait_for_timeout(200)
@@ -67,7 +68,7 @@ with P() as pw:
     ok('ขึ้นป้ายรอส่ง','รอส่ง' in main(a));a.screenshot(path=O+'offline.png')
     a.reload();a.wait_for_selector('.hero');c1.set_offline(False);a.wait_for_timeout(300);synced(a);ok('ออนไลน์แล้วป้ายหาย','รอส่ง' not in main(a))
     # เครื่องที่ 2 ของคนเดิม (คอม)
-    c2=b.new_context(viewport={'width':1360,'height':860},locale='th-TH',timezone_id='Asia/Bangkok');d=c2.new_page();d.set_default_timeout(8000);d.errs=[];d.on('pageerror',lambda e:d.errs.append(str(e)))
+    c2=ctx(b,viewport={'width':1360,'height':860},locale='th-TH',timezone_id='Asia/Bangkok');d=c2.new_page();d.set_default_timeout(8000);d.errs=[];d.on('pageerror',lambda e:d.errs.append(str(e)))
     d.goto(U);d.fill('[name=email]','tree@x.co');d.fill('[name=pw]','wrong');d.click('form .btn');d.wait_for_timeout(300);ok('รหัสผิดบอกเป็นไทย','ไม่ถูกต้อง' in d.inner_text('form'))
     d.fill('[name=pw]','longpass99');d.click('form .btn');d.wait_for_selector('#main h1')
     ok('สองเครื่องข้อมูลตรงกัน',d.evaluate('JSON.stringify([...Sync.rows()].map(([k,v])=>k+canon(v)).sort())')==a.evaluate('JSON.stringify([...Sync.rows()].map(([k,v])=>k+canon(v)).sort())'))
@@ -115,9 +116,9 @@ with P() as pw:
     ok('รายเดือนไม่ล้นจอ',a.evaluate("[...document.querySelectorAll('#mp *')].every(e=>e.getBoundingClientRect().right<=innerWidth+1)"));a.click('[data-a=bp][data-v="0"]');synced(a);d.evaluate("U.pm=null;U.pv='y'")
     # คิดจากรายได้ของเดือน ไม่ใช่เงินในบัญชี + สรุปผลสิ้นเดือน
     T="(fn)=>{const k=JSON.stringify(S),t=S.today;try{return eval('('+fn+')')()}finally{S=JSON.parse(k);S.today=t}}"
-    x=a.evaluate(T,"()=>{const m=mi(S.today);S.E=[];S.inc=S.inc.map(()=>0);S.ip={};for(const k in S.plan)S.plan[k]=S.plan[k].map(()=>0);const o=ipO('i-sal');o.v[m]=20000;o.sso[m]=750;const q=ipO('i-free');q.v[m]=5000;const c=(n,p)=>S.plan[n][m]=p;c('util',3000);c('food',4000);c('efund',2000);const a0=calc().Vi;acc('sav').base=999999;const a1=calc().Vi;add({t:'i',n:S.today,m,name:'s',cat:'i-sal',amt:19000,acct:'cash'});const a2=incB(m),a3=calc().Vi;add({t:'x',n:S.today,name:'f',cat:'food',amt:5200,acct:'cash'});add({t:'x',n:S.today,name:'u',cat:'util',amt:2500,acct:'cash'});const z=sumM(m);S.today=first(m+1);const y=sumM(m);return[a0,a1,a2,a3,z.B,z.use,z.over.map(v=>v.c.id),z.left,y.I]}")
+    x=a.evaluate(T,"()=>{const m=mi(S.today);S.E=[];S.icats.find(c=>c.id==='i-sal').pd=25;S.inc=S.inc.map(()=>0);S.ip={};for(const k in S.plan)S.plan[k]=S.plan[k].map(()=>0);const o=ipO('i-sal');o.v[m]=20000;o.sso[m]=750;const q=ipO('i-free');q.v[m]=5000;const c=(n,p)=>S.plan[n][m]=p;c('util',3000);c('food',4000);c('efund',2000);const a0=calc().Vi;acc('sav').base=999999;const a1=calc().Vi;add({t:'i',n:S.today,m,name:'s',cat:'i-sal',amt:19000,acct:'cash'});const a2=incB(m),a3=calc().Vi;add({t:'x',n:S.today,name:'f',cat:'food',amt:5200,acct:'cash'});add({t:'x',n:S.today,name:'u',cat:'util',amt:2500,acct:'cash'});const z=sumM(m);S.today=first(m+1);const y=sumM(m);return[a0,a1,a2,a3,z.B,z.use,z.over.map(v=>v.c.id),z.left,y.I]}")
     ok('คิดจากรายได้เดือนนั้น ไม่ใช้ยอดบัญชี',x[:2]==[14250,14250]);ok('รับจริงแทนที่คาดเฉพาะแหล่งนั้น',x[2:4]==[19000,14000]);ok('สรุปเทียบงบถูก',x[4:8]==[7000,7700,['food'],19000-7700]);ok('เดือนที่ผ่านแล้วใช้รายรับจริง',x[8]==19000)
-    Z="()=>{const m=mi(S.today);S.E=[];S.inc=S.inc.map(()=>0);S.ip={};for(const k in S.plan)S.plan[k]=S.plan[k].map(()=>0);S.acc=S.acc.filter(a=>a.id==='cash'||a.id==='sav');acc('sav').base=9000;const B=(id,r,base)=>S.acc.push({id,k:'bank',name:id,r,base,chk:S.today}),inc=v=>ipO('i-sal').v[m]=v,c=(n,p)=>S.plan[n][m]=p,x=(cat,amt,o)=>add({t:'x',n:S.today,name:cat,cat,amt,acct:'cash',...o}),mv=(acct,to,amt)=>add({t:'t',n:S.today,name:'mv',amt,acct,to}),o=[],q=(...k)=>{const s=sumM(m);o.push(k.length>1?k.map(i=>s[i]):s[k[0]])};inc(20000);%s;return o}"
+    Z="()=>{const m=mi(S.today);S.E=[];S.inc=S.inc.map(()=>0);S.ip={};for(const k in S.plan)S.plan[k]=S.plan[k].map(()=>0);S.acc=S.acc.filter(a=>a.id==='cash'||a.id==='sav');acc('sav').base=9000;const B=(id,r,base)=>S.acc.push({id,k:'bank',name:id,r,base,chk:S.today}),inc=v=>ipO('i-sal').v[m]=v,c=(n,p)=>S.plan[n][m]=p,x=(cat,amt,o)=>add({t:'x',n:S.today,name:cat,cat,amt,acct:'cash',...o}),mv=(acct,to,amt)=>add({t:'t',n:S.today,name:'mv',amt,acct,to}),o=[],q=(...k)=>{const s=sumM(m);o.push(k.length>1?k.map(i=>s[i]):s[k[0]])};S.icats.find(c=>c.id==='i-sal').pd=25;inc(20000);%s;return o}"
     def z(js):
         try:return a.evaluate(T,Z%js)
         except Exception as x:return str(x)[:200]
@@ -164,7 +165,7 @@ with P() as pw:
     d.evaluate("(()=>{const k=Object.keys(localStorage).find(k=>/^jod-[0-9a-f]{8}-/.test(k)),x=JSON.parse(localStorage[k]);delete x.S.ip;delete x.D.v;x.S.E.forEach(e=>delete e.ded);window.onbeforeunload=null;sessionStorage.z=JSON.stringify([k,x])})()");d.evaluate("(()=>{const[k,x]=JSON.parse(sessionStorage.z);localStorage[k]=JSON.stringify(x);location.reload()})()");d.wait_for_selector('#main h1');d.wait_for_timeout(1500)
     ok('อัปเดตจากเวอร์ชันเก่าแล้วได้ครบ',d.evaluate(f"[incP({m0}+1),Math.max(...S.E.map(dedS))]")==[47950,300]);synced(d);a.evaluate("Sync.now()");a.wait_for_timeout(500);ok('ไม่ทับข้อมูลเดิม',a.evaluate(f"[incP({m0}+1),Math.max(...S.E.map(dedS))]")==[47950,300]);a.evaluate("X.del(S.E.find(e=>e.ded).id)");a.evaluate(f"S.ip['i-free'].v[{m0}]=0;S.ip['i-free'].tax[{m0}]=0;save()");synced(a);d.evaluate("U.pv='y'")
     # คนที่ 2
-    c3=b.new_context(**ph);q=signup(c3,'pair@x.co','แพร',a.evaluate("JodApi.rpc('jod_signup_code',{make:true}).then(r=>r.code)"));go(a,'set')
+    c3=ctx(b,**ph);q=signup(c3,'pair@x.co','แพร',a.evaluate("JodApi.rpc('jod_signup_code',{make:true}).then(r=>r.code)"));go(a,'set')
     a.screenshot(path=O+'set.png',full_page=True)
     ok('คนที่ 2 ไม่เห็นข้อมูลของคนแรก',q.evaluate("S.E.length")==0 and q.evaluate("S.acc.length")==2)
     # ชื่อที่ผู้ใช้พิมพ์ต้องไม่รันเป็นโค้ด

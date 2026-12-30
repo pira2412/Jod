@@ -1,11 +1,12 @@
 # บั๊กที่เคยเจอ 28 ธ.ค. 2026 ข้อละ 1 เทสต์ ใช้เซิร์ฟเวอร์เดียวกับ e2e.py (ฐานข้อมูลใหม่ทุกครั้ง)
 import os,sys
+from day import ctx
 from playwright.sync_api import sync_playwright as P
 U='http://localhost:8123';fails=[]
 def ok(n,c,got=''):
     print('OK  ' if c else 'FAIL',n,'' if c else got);c or fails.append(n)
 def page(b,w=402):
-    p=b.new_context(viewport={'width':w,'height':874},locale='th-TH',timezone_id='Asia/Bangkok').new_page();p.errs=[];p.on('pageerror',lambda e:p.errs.append(str(e)));p.on('dialog',lambda x:x.accept());p.goto(U);return p
+    p=ctx(b,viewport={'width':w,'height':874},locale='th-TH',timezone_id='Asia/Bangkok').new_page();p.errs=[];p.on('pageerror',lambda e:p.errs.append(str(e)));p.on('dialog',lambda x:x.accept());p.goto(U);return p
 def enter(p,mail,new=0,pw='longpass99',code=''):
     if new:p.click('[data-m=up]');p.fill('[name=name]',mail[:3])
     p.fill('[name=email]',mail);p.fill('[name=pw]',pw);p.click('form .btn')

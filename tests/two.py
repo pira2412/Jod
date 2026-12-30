@@ -1,5 +1,6 @@
 # สองเครื่องจดและแก้พร้อมกันตอนไม่มีเน็ต แล้วซิงก์: ข้อมูลต้องตรงกัน และไม่มีรายการที่บัญชีหาย
 import os,re,sys
+from day import ctx
 from playwright.sync_api import sync_playwright as P
 U='http://localhost:8123';SEED=re.search(r"SEED=r'''(.*?)'''",open(os.path.join(os.path.dirname(__file__),'pots.py')).read(),re.S)[1];bad=[]
 OP=r'''([seed,n])=>{let r=seed*7919;const R=k=>{r=(r*1103515245+12345)%2147483648;return Math.floor(r/65536)%k},q=s=>document.querySelector(s),L=[];
@@ -20,7 +21,7 @@ CK="(()=>{const o=[];for(const g of['sav','res']){const d=rnd(sum(gA(g),a=>bal(a
 with P() as pw:
     b=pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'))
     def page():
-        p=b.new_context(viewport={'width':402,'height':874},timezone_id='Asia/Bangkok',service_workers='block').new_page();p.on('pageerror',lambda e:bad.append(str(e)));p.goto(U);return p
+        p=ctx(b,viewport={'width':402,'height':874},timezone_id='Asia/Bangkok',service_workers='block').new_page();p.on('pageerror',lambda e:bad.append(str(e)));p.goto(U);return p
     a=page();a.click('[data-m=up]');a.fill('[name=name]','m');a.fill('[name=email]','two@x.co');a.fill('[name=pw]','longpass99');a.click('form .btn');a.wait_for_selector('#main h1');a.wait_for_timeout(900);a.evaluate(SEED);a.wait_for_timeout(900)
     n=page();n.fill('[name=email]','two@x.co');n.fill('[name=pw]','longpass99');n.click('form .btn');n.wait_for_selector('#main h1');n.evaluate("U.open=Infinity")
     for s in range(1,int(os.environ.get('TWO','20'))+1):

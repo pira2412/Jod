@@ -1,6 +1,7 @@
 # เงินเก็บแต่ละก้อน บัญชีที่ลิงก์ และการอ่านประโยค (30 ธ.ค. 2026) ใช้เซิร์ฟเวอร์เดียวกับ e2e.py
 # กฎที่ต้องจริงเสมอ: ยอดทุกก้อนรวม = ยอดบัญชีเก็บ, เงินในบัญชีใช้จ่าย − ที่เบิกไว้ − ใช้ได้เดือนนี้ = คงที่, ลบรายการแล้วทุกยอดกลับที่เดิม
 import os,sys
+from day import ctx
 from playwright.sync_api import sync_playwright as P
 U='http://localhost:8123';fails=[]
 SEED=r'''()=>{const m=mi(S.today),d=dt(S.today).getDate(),R=(c,v)=>S.plan[c]=S.plan[c].map(()=>v),x=(ago,name,cat,amt,acct='kb',sub)=>{if(ago<d)add({t:'x',n:S.today-ago,name,cat,amt,acct,...(sub?{sub}:{})})},sb=(c,name,b)=>{const s=addSub(cat(c),name);if(b)setSubB(cat(c),s,b);return s.id};
@@ -126,8 +127,14 @@ P1('ไม่ได้ตั้งวัน ดูจากครั้งก่
 P1('งวดนั้นรับครบแล้ว เงินเพิ่มเป็นของเดือนที่เข้า จ่ายสองงวดยังเลื่อน',()=>[PAY(1,0,30,0,{had:[[0,29,1]]}),PAY(1,0,30,0,{had:[[0,29,1,20000]],amt:25000})],[0,1]);
 P1('บันทึกแล้วเดือนนี้ไม่เปลี่ยน เดือนหน้านับ และแก้กลับได้',()=>{PAY(1,0,30,0,{had:[[0,1,0]]});const a=[income(m),income(m+1)];X.ok();const e=S.E.at(-1),b=[income(m)-a[0],income(m+1)-a[1]];X.edit(e.id);const k=nxM();X.dn(0);X.ok();return[b,k,income(m)-a[0],income(m+1)-a[1]]},[[0,45000],1,45000,0]);
 P1('เปลี่ยนวันที่หรือเลือกเดือนเอง',()=>{PAY(1,0,30);X.dn(0);const a=nxM();X.dd(-1);return[a,nxM()]},[0,0]);
-P1('เตือนรอเงินเข้า ตั้งแต่ 5 วันก่อนถึง 15 วันหลัง จดแล้วหาย',()=>{const c=S.icats.find(c=>c.id==='i-sal');c.pd=1;const g=(mo,d)=>{S.today=first(m+mo)+d-1;return waitI().map(x=>x.t-m).join()};S.E=S.E.filter(e=>e.t!=='i');add({t:'i',n:first(m),m,name:'x',cat:'i-sal',amt:45000,acct:'kb'});const r=[g(0,20),g(0,28),g(1,10),g(1,20)];S.today=first(m)+29;X.inget('i-sal:'+(m+1));X.ok();return[...r,g(0,30),g(1,1),S.E.at(-1).m-m]},['','1','1','','','',1]);
+P1('เตือนรอเงินเข้า ตั้งแต่ 5 วันก่อนถึง 15 วันหลัง ของเดือนนี้เตือนจนจบเดือน จดแล้วหาย',()=>{const c=S.icats.find(c=>c.id==='i-sal');c.pd=1;const g=(mo,d)=>{S.today=first(m+mo)+d-1;return waitI().map(x=>x.t-m).join()};S.E=S.E.filter(e=>e.t!=='i');add({t:'i',n:first(m),m,name:'x',cat:'i-sal',amt:45000,acct:'kb'});const r=[g(0,20),g(0,28),g(1,10),g(1,20)];S.today=first(m)+29;X.inget('i-sal:'+(m+1));X.ok();return[...r,g(0,30),g(1,1),S.E.at(-1).m-m]},['','1','1','1','','',1]);
 P1('ตั้งวันเงินออกจากหน้าแหล่งรายรับ และซิงก์ไปด้วย',()=>{X.ip('i-sal');q('#i-pd').value='25';q('#i-pn').value='1';X.ipsave();const c=S.icats.find(c=>c.id==='i-sal'),d=Sync.rows().get('icat:i-sal');return[c.pd,c.pn,d.pd,d.pn]},[25,1,25,1]);
+P1('เปลี่ยนวันที่รายรับ เดือนที่เลือกไว้ไม่เลื่อนตาม',()=>{const c=S.icats.find(c=>c.id==='i-sal'),dy=n=>{const i=$('d-n');i.value=iso(n);i.dispatchEvent(new Event('change',{bubbles:true}))};c.pd=1;S.E=S.E.filter(e=>e.t!=='i');S.today=first(m+1)+1;X.inget('i-sal:'+(m+1));dy(first(m)+29);X.ok();const e=S.E.at(-1),a=e.m-m;S.today=first(m+1)+2;X.edit(e.id);dy(first(m+1)+1);X.ok();const b=S.E.find(x=>x.id===e.id).m-m;X.edit(e.id);X.dn(1);dy(first(m)+29);X.ok();return[a,b,S.E.find(x=>x.id===e.id).m-m]},[1,1,2]);
+P1('แก้รายรับที่เลือกเดือนเอง เปิดแล้วบันทึก เดือนไม่เปลี่ยน',()=>{const c=S.icats.find(c=>c.id==='i-sal');c.pd=1;S.E=S.E.filter(e=>e.t!=='i');S.today=first(m)+29;const e=add({t:'i',n:S.today,m,name:'เงินเดือน',cat:'i-sal',amt:45000,acct:'kb'});X.edit(e.id);X.ok();const g=add({t:'i',n:first(m)+4,m,name:'งาน',cat:'i-free',amt:500,acct:'kb'});X.edit(g.id);X.dd(-5);X.ok();return[S.E.find(x=>x.id===e.id).m-m,S.E.find(x=>x.id===g.id).m-m]},[0,-1]);
+P1('เงินเดือนไม่เข้า เลย 15 วันหยุดนับ จดช้าแล้วนับ',()=>{const c=S.icats.find(c=>c.id==='i-sal'),o=[];S.E=S.E.filter(e=>e.t!=='i');for(const[pd,d]of[[1,16],[1,17],[0,16],[0,30],[25,30]]){if(pd)c.pd=pd;else delete c.pd;S.today=first(m)+d-1;o.push(incB(m)>0?1:0,waitI().filter(x=>x.t===m).length)}delete c.pd;S.today=first(m)+29;X.inget('i-sal:'+m);X.ok();return[...o,incB(m)]},[1,1,0,1,1,0,0,1,1,1,45000]);
+P1('รายได้เสริมไม่ทำให้เดาวันเงินออกผิด',()=>{S.E=S.E.filter(e=>e.t!=='i');add({t:'i',n:first(m),m,name:'เงินเดือน',cat:'i-sal',amt:45000,acct:'kb'});add({t:'i',n:first(m)+19,m,name:'ค่าล่วงเวลา',cat:'i-sal',amt:3000,acct:'kb'});return[payI(cat('i-sal')).d,autoN({t:'i',cat:'i-sal',n:first(m)+29,amt:45000,name:''})]},[1,1]);
+P1('ปุ่มเตือนเงินเข้าจากสองเครื่อง ได้รายการเดียว',()=>{S.today=first(m)+29;const b=JSON.stringify(S),go=()=>{X.inget('i-sal:'+(m+1));X.ok();return S.E.at(-1).id},a=go();S=JSON.parse(b);const c=go(),d=go();return[a===c,c!==d]},[true,true]);
+P1('หนี้และลงทุน จดย้อนหลังก่อนวันอัปเดตยอด ไม่นับซ้ำ',()=>{const t=Date.now();S.debt=[{id:'l1',k:'loan',name:'กู้',pm:0,bal:47000,at:t-1000,chk:S.today}];S.ast=[{id:'w1',k:'fund',name:'กอง',val:10000,cost:8000,at:t-1000,chk:S.today}];const x=(n,o)=>add({t:'x',n,name:'z',amt:3000,acct:'kb',...o});x(S.today-10,{cat:'inst',debt:'l1'});x(S.today-10,{cat:'fund',ast:'w1'});const a=[debB(S.debt[0]),astN(S.ast[0]).v];x(S.today,{cat:'inst',debt:'l1'});x(S.today,{cat:'fund',ast:'w1'});S.ast.push({id:'w2',k:'oth',name:'ใหม่',val:0,cost:0,at:0,chk:S.today});x(S.today-10,{cat:'fund',ast:'w2'});return[...a,debB(S.debt[0]),astN(S.ast[0]).v,astN(S.ast[2]||S.ast[1]).v]},[47000,10000,44000,13000,3000]);
 T('พูดสองยอด เตือน',()=>({a:parse('กาแฟ 65 ข้าว 50').two,b:parse('ข้าวผัดหกสิบ กาแฟห้าสิบ').two,c:parse('ข้าว 2 จาน 120').two}),{a:1,b:1,c:0});
 '''
 TAIL="S=JSON.parse(base);U.sheet=null;U.open=Infinity;save();render();return out}"
@@ -145,7 +152,7 @@ for(let seed=from;seed<=to&&bad<4;seed++){S=JSON.parse(base);let r=seed*7919;con
   if(o===0){w='เก็บ '+c.id+' '+amt;X.kin(c.id);q('#k-v').value=String(amt);X.kok();if(S.E.at(-1).amt!==amt)X.kok()}
   if(o===1||o===2){const ac=['kb','ktc','cash','sav','trp','rsv'][R(6)];w='ใช้ '+c.id+' '+amt+' @'+ac;D({t:'x',cat:['fun','food','go'][R(3)],amt,acct:ac,pot:c.id});X.ok()}
   if(o===3&&amt<=b[c.id]){const A_=gA(c.g).filter(a=>potsA(a).includes(c)),a=A_[R(A_.length)];if(a&&bal(a)>=amt){w='เบิก '+c.id+' '+a.id+' '+amt;D({t:'t',acct:a.id,to:'kb',amt,kc:c.id});X.ok()}}
-  if(o===4){const L=C.filter(x=>x!==c&&x.g===c.g),d=L[R(L.length)];if(d&&amt<=b[c.id]){w='แบ่ง '+c.id+'>'+d.id+' '+amt;const n1=S.E.length;X.pmv(c.id);q('#m-v').value=String(amt);q('#m-p').value=d.id;X.wok();if(S.E.length===n1){V0[c.id]-=amt;V0[d.id]+=amt}}}
+  if(o===4){const L=C.filter(x=>x!==c&&x.g===c.g),d=L[R(L.length)];if(d&&amt<=b[c.id]){w='แบ่ง '+c.id+'>'+d.id+' '+amt;const n1=S.E.length;X.pmv(c.id);q('#m-v').value=String(amt);q('#m-p').value=d.id;X.wok();const y=rnd(amt-sum(S.E.slice(n1),e=>e.amt));V0[c.id]-=y;V0[d.id]+=y}}
   if(o===5&&wdL(c)>0){w='คืน '+c.id;U.sheet={k:'pot',c:c.id};X.wback()}
   if(o===6||o===7){const L=S.E.filter(e=>!ids.has(e.id)&&!e.link),e=L[R(L.length||1)];if(e){w='ลบ '+e.name+' '+e.amt;U.sheet=null;X.del(e.id);if(U.sheet?.k==='neg')X.del(e.id)}}
   if(o===8){const L=S.E.filter(e=>!ids.has(e.id)&&!e.link),e=L[R(L.length||1)];if(e){w='แก้ '+e.name+' '+e.amt+'→'+amt;X.edit(e.id);U.d.amt=amt;U.d.s=''+amt;X.ok();if(U.sheet?.sure)X.ok()}}
@@ -163,7 +170,7 @@ for(let seed=from;seed<=to;seed++){S=JSON.parse(base);let r=seed*7919;const R=k=
  const V=()=>Object.fromEntries(S.cats.filter(c=>K2(c.g)).map(x=>[x.id,potB(x)])),ids=new Set(S.E.map(e=>e.id)),log=[];
  const use=()=>rnd(sum(AL().filter(a=>role(a)==='use'),a=>a.k==='card'?-bal(a):bal(a))-sum(pots(),wdL)),
  // เงินที่เปลี่ยนควรเท่ากับที่นับไว้ในเดือนต่างๆ: รับ − จ่ายจริงทุกหมวด − เก็บ (ไม่รวมส่วนที่กันล่วงหน้า)
- cnt=()=>{let t=0;for(let i=m0;i<=mi(S.today);i++)t+=income(i)-sum(S.cats.filter(c=>c.g==='need'),c=>sum(EM(i).filter(e=>planE(e)&&e.cat===c.id),e=>e.amt))-keepM(i)-sum(EM(i).filter(e=>planE(e)&&cat(e.cat).g==='vary'),e=>e.amt)-srcOf('var',i);return rnd(t)};
+ cnt=()=>{let t=0;for(let i=-1;i<=mi(S.today);i++)t+=income(i)-sum(S.cats.filter(c=>c.g==='need'),c=>sum(EM(i).filter(e=>planE(e)&&!e.nb&&e.cat===c.id),e=>e.amt))-keepM(i)-sum(EM(i).filter(e=>planE(e)&&cat(e.cat).g==='vary'),e=>e.amt)-srcOf('var',i);return rnd(t)};
  let f1='',b0=use()-cnt();const bad=w=>{const k=w.replace(/[-0-9.]+/g,'#');if(seen.has(k))return;seen.add(k);out.push(`seed ${seed}: ${w}\n     ${log.slice(-12).join(' / ')}`)};
  for(let i=0;i<26;i++){U.sheet=null;const C=pots().filter(alv);if(!C.length)break;const c=C[R(C.length)],amt=100*(1+R(50)),o=R(16),b=V(),A0=allB();let w='',keep=0,tol=0;
   try{
@@ -266,7 +273,7 @@ iphone 16 pro 48900 บาท|x||48900
 ล้านนา 200|x|'''
 def ok(n,bad):print('FAIL' if bad else 'OK  ',n,bad or '');bad and fails.append(n)
 with P() as pw:
-    b=pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'));p=b.new_context(viewport={'width':402,'height':874},locale='th-TH',timezone_id='Asia/Bangkok').new_page();errs=[];p.on('pageerror',lambda e:errs.append(str(e)))
+    b=pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'));p=ctx(b,viewport={'width':402,'height':874},locale='th-TH',timezone_id='Asia/Bangkok').new_page();errs=[];p.on('pageerror',lambda e:errs.append(str(e)))
     p.goto(U);p.click('[data-m=up]');p.fill('[name=name]','pot');p.fill('[name=email]','pot@x.co');p.fill('[name=pw]','longpass99');p.click('form .btn');p.wait_for_selector('#main h1');p.wait_for_timeout(900);p.evaluate(SEED)
     for l in SAY.split('\n'):
         t,ty,c,*x=l.split('|');g=p.evaluate("t=>{const r=parse(t);return[r.t,r.cat,r.amt]}",t);ok('พูด '+t,'' if g[0]==ty and g[1]==c and(not x or g[2]==float(x[0])) else g)
@@ -275,5 +282,7 @@ with P() as pw:
     r=p.evaluate(FUZZ2,[1,int(os.environ.get('FUZZ','60'))]);ok('สุ่มข้ามเดือน ลิงก์ รวมหมวด ปิดบัญชี','' if '\nseed' not in r else r)
     p.evaluate(ONE)
     for n,d in p.evaluate(HEAD.replace('const near','const FULL=1;const near')+FIX+TAIL):ok(n,d)
+    for d in('2027-01-01','2027-02-28','2027-12-31'):
+        q=ctx(b,d,viewport={'width':402,'height':874},locale='th-TH',timezone_id='Asia/Bangkok').new_page();q.on('pageerror',lambda e:errs.append(str(e)));q.goto(U);q.fill('[name=email]','pot@x.co');q.fill('[name=pw]','longpass99');q.click('form .btn');q.wait_for_selector('#main h1');q.evaluate(SEED);r=q.evaluate(FUZZ2,[1,25]);ok('สุ่มวันที่ '+d,'' if '\nseed' not in r else r);q.context.close()
     ok('ไม่มี error',errs)
 print('FAILS',fails);sys.exit(bool(fails))
