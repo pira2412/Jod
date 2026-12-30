@@ -102,6 +102,9 @@ T('ลบรายการเก็บ จำนวนงวดกลับม�
 T('บัญชีปิดแล้ว ลบรายการปิดบัญชีไม่ได้',()=>{X.acc('trp');X.adel('trp');X.aout(1);const n=S.E.length;X.del(S.E.at(-1).id);return{s:S.E.length===n}},{s:true,sav:85000,trp:0});
 T('โอนออกเกินที่ก้อนมี ไม่ให้โอน',()=>{D({t:'t',acct:'trp',to:'sav',amt:25500});const n=S.E.length;X.ok();return{s:S.E.length===n,t:/มีเงินไม่พอ/.test($('toast').innerText)}},{s:true,t:true});
 T('ย้ายก้อนจากหน้าลบหมวดที่เปิดจากหน้าพูด',()=>{X.new('voice');X.pick(1);X.kdel('goal');X.wok();return{k:U.sheet?.k,p:U.sheet?.pick}},{k:'entry',p:1,ef:85000,goal:0});
+T('ซ่อมรถ เลือกเงินซ่อมแซมให้ก่อน',()=>{const a=parse('ซ่อมรถ 3000');U.d=blank({});Object.assign(U.d,a);U.sheet={k:'entry',mode:'voice'};X.ok();return{c:a.cat,p:a.pot}},{c:'go',p:'fix',all:b0.all-3000,rsv:7000,fix:7000});
+T('ซ่อมรถ พิมพ์ชื่อ แล้วเอาเงินเก็บออกเอง ไม่เลือกกลับมา',()=>{D({});const ty=v=>{q('#d-name').value=v;q('#d-name').dispatchEvent(new Event('input',{bubbles:true}))};ty('ซ่อมรถ');const a=U.d.pot;X.po();ty('ซ่อมรถยนต์');return{a,b:U.d.pot,c:U.d.cat}},{a:'fix',b:'',c:'go'});
+T('ซ่อมรถ ไม่มีเงินสำรอง หรือครั้งก่อนไม่ใช้ → ไม่เลือกให้',()=>{e({t:'x',cat:'go',name:'ซ่อมรถ',amt:0.01,acct:'kb'});const a=parse('ซ่อมรถ 500').pot;S.E.pop();acc('rsv').base=0;return{a,b:parse('ซ่อมรถ 500').pot,rsv:b0.rsv,fix:0,all:b0.all-10000}},{a:'',b:'',fix:0,all:b0.all-10000});
 T('พูดสองยอด เตือน',()=>({a:parse('กาแฟ 65 ข้าว 50').two,b:parse('ข้าวผัดหกสิบ กาแฟห้าสิบ').two,c:parse('ข้าว 2 จาน 120').two}),{a:1,b:1,c:0});
 '''
 TAIL="S=JSON.parse(base);U.sheet=null;U.open=Infinity;save();render();return out}"
