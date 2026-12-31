@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright as P
 U='http://localhost:8123';SEED=re.search(r"SEED=r'''(.*?)'''",open(os.path.join(os.path.dirname(__file__),'pots.py')).read(),re.S)[1];bad=[]
 OP=r'''([seed,n])=>{let r=seed*7919;const R=k=>{r=(r*1103515245+12345)%2147483648;return Math.floor(r/65536)%k},q=s=>document.querySelector(s),L=[];
 const D=(o)=>{U.d=blank(o);U.d.s=String(o.amt||'');U.sheet={k:'entry',mode:'key'};render()};
-for(let i=0;i<n;i++){U.sheet=null;U.undo=null;const C=pots().filter(alv),c=C[R(C.length)],amt=100*(1+R(30)),o=R(10);
+for(let i=0;i<n;i++){U.sheet=null;U.undo=null;const C=pots().filter(alv),c=C[R(C.length)],amt=100*(1+R(30)),o=R(13);
 try{if(o<2){L.push('เก็บ '+c.id+amt);X.kin(c.id);q('#k-v').value=String(amt);const z=S.E.length;X.kok();if(S.E.length===z)X.kok()}
 if(o===2){L.push('ใช้ '+c.id+amt);D({t:'x',cat:'fun',amt,acct:'kb',pot:c.id});X.ok()}
 if(o===3){const e=S.E[R(S.E.length)];L.push('ลบ '+e.id.slice(0,6));X.del(e.id);if(U.sheet?.k==='neg')X.del(e.id)}
@@ -14,7 +14,10 @@ if(o===5){L.push('บช');S.acc.push({id:'n'+seed+'_'+i,k:'bank',name:'ให�
 if(o===6){const a=AL().filter(a=>a.id.startsWith('n'))[0];if(a){L.push('ลบบช '+a.id);X.adel(a.id);if(U.sheet?.k==='aout')X.aout('')}}
 if(o===7){const a=AL().filter(a=>a.id.startsWith('n'))[0];if(a){L.push('จ่าย '+a.id);D({t:'x',cat:'food',amt:5,acct:a.id});X.ok()}}
 if(o===8){const x=chk().un[0];if(x){L.push('บิล '+x.r.id);X.bill(x.r.id+':'+x.m);X.bok()}}
-if(o===9){L.push('งบ');S.plan.food=S.plan.food.map(()=>amt);save()}}catch(e){L.push('THROW '+e.message)}}
+if(o===9){L.push('งบ');S.plan.food=S.plan.food.map(()=>amt);save()}
+if(o===10){const p=acc('kb'),G=Object.keys(RN).filter(r=>r!=='inv'&&!grpR(p).includes(r));if(G.length){L.push('แยกบช '+G[0]+amt);X.part('kb');q('#p-r').value=G[0];q('#p-v').value=String(Math.min(amt,Math.floor(partM(p))));X.psave()}}
+if(o===11){const p=acc('kb');L.push('ปรับยอด '+amt);X.acc('kb');q('#a-b').value=String(grpB(p)+amt-1500);X.asave()}
+if(o===12){const k=kids(acc('kb'))[0];if(k){L.push('รวมกลับ '+k.id);X.acc(k.id);X.adel(k.id)}}}catch(e){L.push('THROW '+e.message)}}
 U.sheet=null;render();return L}'''
 R="[...Sync.rows()].filter(([k])=>k!=='nw').map(([k,v])=>k+canon(v)).sort()"
 CK="(()=>{const o=[];for(const g of['sav','res']){const d=rnd(sum(gA(g),a=>bal(a))-sum(pots().filter(x=>x.g===g),potB));if(Math.abs(d)>.01)o.push(g+d)}for(const c of pots()){if(potB(c)<-.01)o.push('neg '+c.id+potB(c));if(wdR(c)<-.01)o.push('wd '+c.id+wdR(c))}for(const e of S.E){if(e.acct&&!acc(e.acct))o.push('noacc '+e.name);if(e.link&&!S.E.some(x=>x.id===e.link))o.push('orphan '+e.name+e.amt)}for(const p of Object.keys(V)){U.page=p;try{render()}catch(x){o.push('render '+p+x.message)}}U.page='home';render();return o})()"
