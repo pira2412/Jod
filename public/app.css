@@ -125,3 +125,4 @@ input[readonly]{user-select:all;-webkit-user-select:all}button:disabled{opacity:
 .ib2 .row{background:var(--card);border-radius:14px;padding:10px 12px}
 .ib2 .two{margin-top:4px}
 .dxh{display:flex;align-items:center;gap:6px}.dxh small{font-size:12px;opacity:.7}.dxx{margin-left:auto;border:0;background:none;font:inherit;font-size:18px;line-height:1;padding:0 6px;color:inherit;opacity:.55;cursor:pointer}
+.today button.big{display:block;text-align:left;color:inherit;width:100%}
